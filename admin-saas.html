@@ -3,44 +3,172 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Global-Flow SaaS — Panel Multi-Cliente WhatsApp + Gemini 3.5 Flash Lite</title>
+  <title>Global-Flow SaaS — Plataforma Empresarial WhatsApp + IA</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Header & API Auth -->
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 1: LOGIN Y REGISTRO EMPRESARIAL                              -->
+  <!-- ===================================================================== -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium mb-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          Acceso Cifrado JWT
+        </div>
+        <h1 class="text-2xl font-bold text-white tracking-tight">Global-Flow SaaS</h1>
+        <p class="text-xs text-slate-400">Automatización inteligente de WhatsApp y atención con IA</p>
+      </div>
+
+      <!-- Tabs Login / Registro -->
+      <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button
+          id="tabLoginBtn"
+          type="button"
+          onclick="switchAuthTab('login')"
+          class="py-2 rounded-lg bg-emerald-600 text-white transition cursor-pointer"
+        >
+          Iniciar Sesión
+        </button>
+        <button
+          id="tabRegisterBtn"
+          type="button"
+          onclick="switchAuthTab('register')"
+          class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+        >
+          Crear Cuenta
+        </button>
+      </div>
+
+      <div id="authAlert" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
+
+      <!-- Formulario Login -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
+          <input
+            id="loginEmail"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="correo@tunegocio.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+          <input
+            id="loginPassword"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+        >
+          Entrar al Panel
+        </button>
+      </form>
+
+      <!-- Formulario Registro -->
+      <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nombre de tu Negocio</label>
+          <input
+            id="regBusinessName"
+            type="text"
+            required
+            placeholder="Ej: Inversiones Express"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
+          <input
+            id="regEmail"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="correo@tunegocio.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Contraseña (mínimo 8 caracteres)</label>
+          <input
+            id="regPassword"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder="Crea una clave segura"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+        >
+          Registrar Negocio
+        </button>
+      </form>
+
+      <!-- Configuración de servidor colapsable -->
+      <details class="pt-2 border-t border-slate-800 text-xs text-slate-400">
+        <summary class="cursor-pointer hover:text-slate-200">Servidor API (Avanzado)</summary>
+        <div class="mt-2">
+          <input
+            id="apiUrlInput"
+            type="text"
+            value="https://globalflow-wa-api.onrender.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 2: PANEL OPERATIVO AISLADO POR PERFIL                        -->
+  <!-- ===================================================================== -->
+  <div id="dashboardScreen" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Header -->
     <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="flex items-center gap-3 flex-wrap">
-          <span id="connDot" class="inline-flex h-3 w-3 rounded-full bg-amber-400"></span>
-          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">Global-Flow WhatsApp AI SaaS</h1>
+          <span id="connDot" class="inline-flex h-3 w-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <h1 id="headerBusinessTitle" class="text-xl md:text-2xl font-bold tracking-tight text-white">Global-Flow SaaS</h1>
+          <span id="roleBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Cliente
+          </span>
           <span id="modelBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
             gemini-3.5-flash-lite
           </span>
         </div>
-        <p class="text-slate-400 text-sm mt-1">Gestión multi-cliente, conexión QR en vivo, catálogo e interruptor IA / Manual</p>
+        <p id="headerUserEmail" class="text-slate-400 text-xs mt-1"></p>
       </div>
 
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <input
-          id="apiUrlInput"
-          type="text"
-          value="https://globalflow-wa-api.onrender.com"
-          placeholder="URL Backend Render"
-          class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 w-full sm:w-64 focus:outline-none focus:border-emerald-500"
-        />
-        <input
-          id="apiKeyInput"
-          type="password"
-          placeholder="Tu SAAS_API_KEY"
-          class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 w-full sm:w-48 focus:outline-none focus:border-emerald-500"
-        />
+      <div class="flex items-center gap-2 flex-wrap">
         <button
-          onclick="saveAuthAndLoad()"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer"
+          type="button"
+          onclick="togglePasswordModal(true)"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs px-3.5 py-2 rounded-xl transition cursor-pointer"
         >
-          Conectar
+          Cambiar Clave
+        </button>
+        <button
+          type="button"
+          onclick="logoutUser()"
+          class="bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer"
+        >
+          Cerrar Sesión
         </button>
       </div>
     </header>
@@ -51,15 +179,22 @@
     <!-- Main Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-      <!-- Left Column: Editor + Presets -->
+      <!-- Left Column: Editor de Perfil y Agente IA -->
       <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-white">Configurar Cliente (Tenant)</h2>
-          <button onclick="resetForm()" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">Limpiar</button>
+          <h2 class="text-lg font-semibold text-white">Configuración del Asistente</h2>
+          <button
+            id="clearFormBtn"
+            type="button"
+            onclick="resetFormForNewTenant()"
+            class="hidden text-xs text-slate-400 hover:text-white underline cursor-pointer"
+          >
+            + Nuevo cliente
+          </button>
         </div>
 
-        <!-- Preset Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <!-- Plantillas exclusivas para Super Admin -->
+        <div id="superAdminPresets" class="hidden grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             type="button"
             onclick="loadGlobalFlowPreset()"
@@ -79,13 +214,13 @@
         <form id="tenantForm" onsubmit="saveTenant(event)" class="space-y-3">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">ID Único (slug)</label>
+              <label class="block text-xs text-slate-400 mb-1">ID de Perfil</label>
               <input
                 id="tenantId"
                 type="text"
                 required
-                placeholder="ej: global-flow"
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                readonly
+                class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-400 focus:outline-none"
               />
             </div>
             <div>
@@ -94,38 +229,38 @@
                 id="tenantName"
                 type="text"
                 required
-                placeholder="ej: Global-Flow Remesas"
+                placeholder="Nombre comercial"
                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">System Prompt (Personalidad y Reglas)</label>
+            <label class="block text-xs text-slate-400 mb-1">Instrucciones de la IA (System Prompt)</label>
             <textarea
               id="tenantPrompt"
               rows="4"
-              placeholder="Instrucciones de atención para Gemini..."
+              placeholder="Indica cómo debe saludar, atender y cerrar ventas tu asistente..."
               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
             ></textarea>
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Catálogo / Tarifas / Menú</label>
+            <label class="block text-xs text-slate-400 mb-1">Catálogo / Tarifas / Servicios</label>
             <textarea
               id="tenantCatalogo"
               rows="4"
-              placeholder="Lista de productos, combos o tasas..."
+              placeholder="Lista tus productos, precios, horarios o condiciones..."
               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
             ></textarea>
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Cuentas de Pago Oficiales (para validación visual)</label>
+            <label class="block text-xs text-slate-400 mb-1">Métodos de Pago Oficiales (validación de comprobantes)</label>
             <textarea
               id="tenantPago"
               rows="3"
-              placeholder="Titular, Yape/Plin, BCP, CCI..."
+              placeholder="Titular, Yape/Plin, cuentas bancarias..."
               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
             ></textarea>
           </div>
@@ -133,46 +268,46 @@
           <div class="flex items-center justify-between pt-1">
             <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
               <input id="tenantIaGlobal" type="checkbox" checked class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
-              IA Automática Global Activa
+              IA Automática Activa
             </label>
 
             <button
               type="submit"
               class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition cursor-pointer"
             >
-              Guardar en Neon DB
+              Guardar Cambios
             </button>
           </div>
         </form>
       </section>
 
-      <!-- Right Column: Registered Tenants + QR + Live Chats -->
+      <!-- Right Column: Directorio (solo SuperAdmin) + QR + Chats -->
       <section class="lg:col-span-7 space-y-6">
-        <!-- Tenants List -->
+
+        <!-- Lista de Clientes (visible para SuperAdmin; en Cliente muestra su tarjeta resumen) -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold text-white">Clientes Registrados</h2>
+            <h2 id="listSectionTitle" class="text-lg font-semibold text-white">Estado de Conexión WhatsApp</h2>
             <button
+              type="button"
               onclick="loadTenants()"
               class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer"
             >
-              Actualizar lista
+              Actualizar
             </button>
           </div>
 
-          <div id="tenantsList" class="space-y-3">
-            <p class="text-sm text-slate-400">Ingresa tu SAAS_API_KEY y pulsa Conectar para cargar los clientes.</p>
-          </div>
+          <div id="tenantsList" class="space-y-3"></div>
         </div>
 
         <!-- QR Viewer Box -->
         <div id="qrPanel" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-5 shadow-lg">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-base font-semibold text-white">Vincular WhatsApp: <span id="qrTenantTitle" class="text-indigo-400"></span></h3>
-            <button onclick="closeQrPanel()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cerrar</button>
+            <button type="button" onclick="closeQrPanel()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cerrar</button>
           </div>
           <div class="flex flex-col sm:flex-row items-center gap-5">
-            <div class="bg-white p-3 rounded-xl w-52 h-52 flex items-center justify-center">
+            <div class="bg-white p-3 rounded-xl w-52 h-52 flex items-center justify-center shrink-0">
               <img id="qrImage" src="" alt="QR WhatsApp" class="hidden w-full h-full object-contain" />
               <span id="qrPlaceholder" class="text-slate-600 text-xs text-center">Generando QR...</span>
             </div>
@@ -182,10 +317,11 @@
               <p>2. Toca <strong>Menú / Configuración &gt; Dispositivos vinculados</strong>.</p>
               <p>3. Pulsa <strong>Vincular un dispositivo</strong> y escanea este código.</p>
               <button
+                type="button"
                 onclick="logoutTenant(currentQrTenant)"
                 class="mt-2 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg cursor-pointer"
               >
-                Cerrar sesión WhatsApp
+                Desvincular WhatsApp
               </button>
             </div>
           </div>
@@ -194,10 +330,10 @@
         <!-- Chats & IA/Manual Control -->
         <div id="chatsPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">Chats Activos: <span id="chatsTenantTitle" class="text-emerald-400"></span></h3>
+            <h3 class="text-base font-semibold text-white">Conversaciones Recientes: <span id="chatsTenantTitle" class="text-emerald-400"></span></h3>
             <div class="flex items-center gap-2">
-              <button onclick="loadChats(currentChatsTenant)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Refrescar</button>
-              <button onclick="closeChatsPanel()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cerrar</button>
+              <button type="button" onclick="loadChats(currentChatsTenant)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Refrescar</button>
+              <button id="closeChatsBtn" type="button" onclick="closeChatsPanel()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cerrar</button>
             </div>
           </div>
           <div id="chatsList" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
@@ -207,18 +343,64 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL CAMBIO DE CONTRASEÑA                                            -->
+  <!-- ===================================================================== -->
+  <div id="passwordModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center px-4 z-50">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Cambiar Contraseña</h3>
+        <button type="button" onclick="togglePasswordModal(false)" class="text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleChangePassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Contraseña actual</label>
+          <input id="currentPwd" type="password" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nueva contraseña (mín. 8 caracteres)</label>
+          <input id="newPwd" type="password" required minlength="8" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 rounded-xl cursor-pointer">
+          Actualizar Contraseña
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
+    let currentUser = null; // { tenantId, role, email }
     let tenantsCache = [];
     let currentQrTenant = null;
     let qrPollTimer = null;
     let currentChatsTenant = null;
 
     function getBaseUrl() {
-      return document.getElementById('apiUrlInput').value.trim().replace(/\/$/, '');
+      const saved = localStorage.getItem('gf_saas_url');
+      const inputVal = document.getElementById('apiUrlInput')?.value.trim();
+      return (inputVal || saved || 'https://globalflow-wa-api.onrender.com').replace(/\/$/, '');
     }
 
-    function getApiKey() {
-      return document.getElementById('apiKeyInput').value.trim();
+    function getAuthToken() {
+      return localStorage.getItem('gf_saas_token') || '';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showAuthAlert(msg, isError = true) {
+      const el = document.getElementById('authAlert');
+      el.textContent = msg;
+      el.className = isError
+        ? 'rounded-xl px-4 py-3 text-xs border bg-rose-950/60 border-rose-500/40 text-rose-200'
+        : 'rounded-xl px-4 py-3 text-xs border bg-emerald-950/60 border-emerald-500/40 text-emerald-200';
+      el.classList.remove('hidden');
     }
 
     function showAlert(msg, isError = false) {
@@ -231,32 +413,137 @@
       setTimeout(() => el.classList.add('hidden'), 5000);
     }
 
+    function switchAuthTab(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('authAlert').classList.add('hidden');
+
+      document.getElementById('tabLoginBtn').className = isLogin
+        ? 'py-2 rounded-lg bg-emerald-600 text-white transition cursor-pointer'
+        : 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+      document.getElementById('tabRegisterBtn').className = !isLogin
+        ? 'py-2 rounded-lg bg-sky-600 text-white transition cursor-pointer'
+        : 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+    }
+
     async function apiFetch(path, options = {}) {
+      const token = getAuthToken();
       const res = await fetch(`${getBaseUrl()}${path}`, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': getApiKey(),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(options.headers || {})
         }
       });
+
       const data = await res.json();
+      if (res.status === 401 && path !== '/api/auth/login') {
+        logoutUser(true);
+        throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+      }
       if (!res.ok || data.ok === false) {
         throw new Error(data.error || `Error HTTP ${res.status}`);
       }
       return data;
     }
 
-    async function saveAuthAndLoad() {
+    async function handleLogin(e) {
+      e.preventDefault();
       localStorage.setItem('gf_saas_url', getBaseUrl());
-      localStorage.setItem('gf_saas_key', getApiKey());
+      try {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const data = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+        localStorage.setItem('gf_saas_token', data.token);
+        await enterDashboard();
+      } catch (err) {
+        showAuthAlert(err.message, true);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      localStorage.setItem('gf_saas_url', getBaseUrl());
+      try {
+        const nombre_negocio = document.getElementById('regBusinessName').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const data = await apiFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ nombre_negocio, email, password })
+        });
+        localStorage.setItem('gf_saas_token', data.token);
+        await enterDashboard();
+      } catch (err) {
+        showAuthAlert(err.message, true);
+      }
+    }
+
+    function logoutUser(expired = false) {
+      localStorage.removeItem('gf_saas_token');
+      currentUser = null;
+      tenantsCache = [];
+      closeQrPanel();
+      closeChatsPanel();
+      document.getElementById('dashboardScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      if (expired) {
+        showAuthAlert('Sesión expirada por seguridad. Inicia sesión nuevamente.', true);
+      }
+    }
+
+    async function enterDashboard() {
+      const me = await apiFetch('/api/auth/me');
+      currentUser = me.user;
+      const isSuper = currentUser.role === 'superadmin';
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('dashboardScreen').classList.remove('hidden');
+      document.getElementById('headerUserEmail').textContent = `Sesión activa: ${currentUser.email}`;
+
+      const roleBadge = document.getElementById('roleBadge');
+      if (isSuper) {
+        roleBadge.textContent = 'SUPER ADMIN';
+        roleBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold';
+        document.getElementById('superAdminPresets').classList.remove('hidden');
+        document.getElementById('superAdminPresets').classList.add('grid');
+        document.getElementById('clearFormBtn').classList.remove('hidden');
+        document.getElementById('tenantId').readOnly = false;
+        document.getElementById('tenantId').className = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500';
+        document.getElementById('listSectionTitle').textContent = 'Clientes Registrados (Vista Global)';
+      } else {
+        roleBadge.textContent = 'Cuenta Empresarial';
+        roleBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        document.getElementById('superAdminPresets').classList.add('hidden');
+        document.getElementById('clearFormBtn').classList.add('hidden');
+        document.getElementById('tenantId').readOnly = true;
+        document.getElementById('listSectionTitle').textContent = 'Estado de Conexión WhatsApp';
+      }
+
       try {
         const health = await fetch(`${getBaseUrl()}/`).then((r) => r.json());
         if (health.gemini_model) {
           document.getElementById('modelBadge').textContent = health.gemini_model;
         }
       } catch (_) {}
+
       await loadTenants();
+
+      // Si es cliente individual, cargar su propio perfil y chats automáticamente
+      if (!isSuper && tenantsCache.length > 0) {
+        const own = tenantsCache[0];
+        document.getElementById('headerBusinessTitle').textContent = own.nombre_negocio;
+        editTenant(own.id, false);
+        openChatsPanel(own.id);
+      } else if (isSuper && tenantsCache.length > 0) {
+        const mainTenant = tenantsCache.find((t) => t.id === currentUser.tenantId) || tenantsCache[0];
+        editTenant(mainTenant.id, false);
+      }
     }
 
     async function loadTenants() {
@@ -266,17 +553,18 @@
         tenantsCache = data.tenants || [];
         dot.className = 'inline-flex h-3 w-3 rounded-full bg-emerald-400 animate-pulse';
         renderTenants();
-        showAlert(`Conectado correctamente. ${tenantsCache.length} cliente(s) cargados.`);
       } catch (err) {
         dot.className = 'inline-flex h-3 w-3 rounded-full bg-rose-500';
-        showAlert(`Error al conectar: ${err.message}`, true);
+        showAlert(`Error cargando perfil: ${err.message}`, true);
       }
     }
 
     function renderTenants() {
       const container = document.getElementById('tenantsList');
+      const isSuper = currentUser?.role === 'superadmin';
+
       if (tenantsCache.length === 0) {
-        container.innerHTML = '<p class="text-sm text-slate-400">No hay clientes registrados aún. Usa los botones de plantilla a la izquierda.</p>';
+        container.innerHTML = '<p class="text-sm text-slate-400">No hay perfiles disponibles.</p>';
         return;
       }
 
@@ -284,24 +572,33 @@
         .map((t) => {
           const connected = t.wa_status === 'connected';
           const badge = connected
-            ? `<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Conectado ${t.wa_phone ? '(' + t.wa_phone + ')' : ''}</span>`
-            : `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${t.wa_status || 'Desconectado'}</span>`;
+            ? `<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Conectado ${t.wa_phone ? '(' + escapeHtml(t.wa_phone) + ')' : ''}</span>`
+            : `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(t.wa_status || 'Desconectado')}</span>`;
+
+          const deleteBtn =
+            isSuper && t.id !== 'global-flow'
+              ? `<button type="button" onclick="deleteTenant('${escapeHtml(t.id)}')" class="text-xs bg-rose-600/20 hover:bg-rose-600/30 px-2.5 py-1.5 rounded-lg text-rose-300 cursor-pointer">Eliminar</button>`
+              : '';
+
+          const editBtn = isSuper
+            ? `<button type="button" onclick="editTenant('${escapeHtml(t.id)}', true)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer">Editar</button>`
+            : '';
 
           return `
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-semibold text-white">${t.nombre_negocio}</span>
-                  <code class="text-xs text-slate-400 bg-slate-900 px-2 py-0.5 rounded">${t.id}</code>
+                  <span class="font-semibold text-white">${escapeHtml(t.nombre_negocio)}</span>
+                  <code class="text-xs text-slate-400 bg-slate-900 px-2 py-0.5 rounded">${escapeHtml(t.id)}</code>
                   ${badge}
                 </div>
-                <p class="text-xs text-slate-400 mt-1 line-clamp-1">${t.system_prompt || 'Sin prompt personalizado'}</p>
+                <p class="text-xs text-slate-400 mt-1 line-clamp-1">${escapeHtml(t.system_prompt || 'Sin instrucciones personalizadas')}</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <button onclick="editTenant('${t.id}')" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer">Editar</button>
-                <button onclick="openQrPanel('${t.id}')" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg text-white cursor-pointer">Ver QR</button>
-                <button onclick="openChatsPanel('${t.id}')" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-emerald-300 cursor-pointer">Chats / IA</button>
-                <button onclick="deleteTenant('${t.id}')" class="text-xs bg-rose-600/20 hover:bg-rose-600/30 px-2.5 py-1.5 rounded-lg text-rose-300 cursor-pointer">Eliminar</button>
+                ${editBtn}
+                <button type="button" onclick="openQrPanel('${escapeHtml(t.id)}')" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg text-white cursor-pointer">Vincular / QR</button>
+                <button type="button" onclick="openChatsPanel('${escapeHtml(t.id)}')" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-emerald-300 cursor-pointer">Chats / IA</button>
+                ${deleteBtn}
               </div>
             </div>
           `;
@@ -309,7 +606,7 @@
         .join('');
     }
 
-    function editTenant(id) {
+    function editTenant(id, notify = true) {
       const t = tenantsCache.find((item) => item.id === id);
       if (!t) return;
       document.getElementById('tenantId').value = t.id;
@@ -318,15 +615,17 @@
       document.getElementById('tenantCatalogo').value = t.catalogo || '';
       document.getElementById('tenantPago').value = t.datos_pago || '';
       document.getElementById('tenantIaGlobal').checked = t.ia_global !== false;
-      showAlert(`Editando configuración de "${t.nombre_negocio}"`);
+      if (notify) showAlert(`Editando perfil "${t.nombre_negocio}"`);
     }
 
-    function resetForm() {
+    function resetFormForNewTenant() {
+      if (currentUser?.role !== 'superadmin') return;
       document.getElementById('tenantForm').reset();
       document.getElementById('tenantIaGlobal').checked = true;
     }
 
     function loadGlobalFlowPreset() {
+      if (currentUser?.role !== 'superadmin') return;
       document.getElementById('tenantId').value = 'global-flow';
       document.getElementById('tenantName').value = 'Global-Flow Remesas';
       document.getElementById('tenantPrompt').value =
@@ -337,28 +636,30 @@
       document.getElementById('tenantPago').value =
         'Titular: Jeferson Contreras\nYape / Plin: 980209207\nBCP Soles: 19194852632037\nCCI: 00219119485263203758';
       document.getElementById('tenantIaGlobal').checked = true;
-      showAlert('Plantilla Global-Flow (Cuentas Reales) cargada en el formulario. Pulsa Guardar.');
+      showAlert('Plantilla Global-Flow cargada. Pulsa Guardar Cambios.');
     }
 
     function loadDemoBurgerPreset() {
+      if (currentUser?.role !== 'superadmin') return;
       document.getElementById('tenantId').value = 'demo_burger';
       document.getElementById('tenantName').value = 'Demo Burger & Broaster';
       document.getElementById('tenantPrompt').value =
         'Eres el encargado de tomar pedidos por WhatsApp de Demo Burger & Broaster. ' +
-        'Sé rápido, amable y persuasivo. Confirma siempre el detalle del pedido, si es para recoger o delivery (pide dirección si es delivery), calcula el total exacto en Soles y envía los datos de Yape/Plin para confirmar.';
+        'Sé rápido, amable y persuasivo. Confirma siempre el detalle del pedido, si es para recoger o delivery (pide dirección si es delivery), calcula el total exacto en Soles y envía los datos de pago para confirmar.';
       document.getElementById('tenantCatalogo').value =
-        'HAMBURGUESAS (incluyen papas al hilo y cremas):\n- Hamburguesa Clásica: S/ 10.00\n- Hamburguesa Royal (huevo + queso): S/ 13.00\n- Hamburguesa A lo Pobre (huevo + plátano + queso): S/ 15.00\n\nPOLLO BROASTER (con papas fritas y ensalada):\n- 1/8 de Pollo Broaster: S/ 12.00\n- 1/4 de Pollo Broaster: S/ 18.00\n\nPERROS CALIENTES Y SALCHIPAPAS:\n- Perro Caliente Especial: S/ 8.00\n- Salchipapa Clásica: S/ 11.00\n- Salchibroaster: S/ 17.00\n\nBEBIDAS:\n- Inca Kola / Coca-Cola 500ml: S/ 4.00\n- Chicha Morada 1L: S/ 8.00';
+        'HAMBURGUESAS:\n- Hamburguesa Clásica: S/ 10.00\n- Hamburguesa Royal: S/ 13.00\n- Hamburguesa A lo Pobre: S/ 15.00\n\nPOLLO BROASTER:\n- 1/8 de Pollo Broaster: S/ 12.00\n- 1/4 de Pollo Broaster: S/ 18.00';
       document.getElementById('tenantPago').value =
-        'Yape / Plin: 980209207\nTitular: Jeferson Contreras\nEnvía tu captura de pago por aquí para mandar tu pedido a cocina.';
+        'Yape / Plin: 980209207\nTitular: Jeferson Contreras';
       document.getElementById('tenantIaGlobal').checked = true;
-      showAlert('Plantilla Demo Burger & Broaster cargada. Pulsa Guardar.');
+      showAlert('Plantilla Demo Burger cargada. Pulsa Guardar Cambios.');
     }
 
     async function saveTenant(e) {
       e.preventDefault();
       try {
+        const isSuper = currentUser?.role === 'superadmin';
         const payload = {
-          id: document.getElementById('tenantId').value.trim(),
+          id: isSuper ? document.getElementById('tenantId').value.trim() : currentUser.tenantId,
           nombre_negocio: document.getElementById('tenantName').value.trim(),
           system_prompt: document.getElementById('tenantPrompt').value,
           catalogo: document.getElementById('tenantCatalogo').value,
@@ -369,7 +670,10 @@
           method: 'POST',
           body: JSON.stringify(payload)
         });
-        showAlert(`Cliente "${payload.nombre_negocio}" guardado en Neon PostgreSQL.`);
+        if (!isSuper) {
+          document.getElementById('headerBusinessTitle').textContent = payload.nombre_negocio;
+        }
+        showAlert(`Configuración de "${payload.nombre_negocio}" guardada correctamente.`);
         await loadTenants();
       } catch (err) {
         showAlert(`Error al guardar: ${err.message}`, true);
@@ -377,9 +681,10 @@
     }
 
     async function deleteTenant(id) {
-      if (!confirm(`¿Seguro que deseas eliminar el cliente "${id}" y su sesión?`)) return;
+      if (currentUser?.role !== 'superadmin') return;
+      if (!confirm(`¿Seguro que deseas eliminar permanentemente el cliente "${id}"?`)) return;
       try {
-        await apiFetch(`/api/v1/tenants/${id}`, { method: 'DELETE' });
+        await apiFetch(`/api/v1/tenants/${encodeURIComponent(id)}`, { method: 'DELETE' });
         showAlert(`Cliente "${id}" eliminado.`);
         await loadTenants();
       } catch (err) {
@@ -393,10 +698,10 @@
       document.getElementById('qrPanel').classList.remove('hidden');
       document.getElementById('qrImage').classList.add('hidden');
       document.getElementById('qrPlaceholder').classList.remove('hidden');
-      document.getElementById('qrStatusText').textContent = 'Estado: Solicitando QR a Render...';
+      document.getElementById('qrStatusText').textContent = 'Estado: Solicitando QR...';
 
       try {
-        await apiFetch(`/api/v1/tenants/${tenantId}/connect`, { method: 'POST' });
+        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
         qrPollTimer = setInterval(pollQr, 3000);
@@ -408,7 +713,7 @@
     async function pollQr() {
       if (!currentQrTenant) return;
       try {
-        const data = await apiFetch(`/api/v1/tenants/${currentQrTenant}/qr`);
+        const data = await apiFetch(`/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/qr`);
         const img = document.getElementById('qrImage');
         const placeholder = document.getElementById('qrPlaceholder');
         const statusText = document.getElementById('qrStatusText');
@@ -440,7 +745,7 @@
     async function logoutTenant(tenantId) {
       if (!tenantId) return;
       try {
-        await apiFetch(`/api/v1/tenants/${tenantId}/logout`, { method: 'POST' });
+        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/logout`, { method: 'POST' });
         showAlert(`Sesión WhatsApp de ${tenantId} cerrada.`);
         closeQrPanel();
         loadTenants();
@@ -463,7 +768,7 @@
 
     async function loadChats(tenantId) {
       try {
-        const data = await apiFetch(`/api/v1/tenants/${tenantId}/chats`);
+        const data = await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/chats`);
         const chats = data.chats || [];
         const container = document.getElementById('chatsList');
 
@@ -473,8 +778,9 @@
         }
 
         container.innerHTML = chats
-          .map((c) => {
+          .map((c, idx) => {
             const encodedJid = encodeURIComponent(c.jid);
+            const inputDomId = `reply_msg_${idx}`;
             const btnClass = c.ia_activa
               ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-300'
               : 'bg-amber-600/20 border-amber-500/40 text-amber-300';
@@ -484,26 +790,28 @@
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <p class="text-sm font-semibold text-white">${c.contact_name || c.jid}</p>
-                    <p class="text-[11px] text-slate-400">${c.jid}</p>
+                    <p class="text-sm font-semibold text-white">${escapeHtml(c.contact_name || c.jid)}</p>
+                    <p class="text-[11px] text-slate-400">${escapeHtml(c.jid)}</p>
                   </div>
                   <button
-                    onclick="toggleChatAi('${tenantId}', '${encodedJid}')"
+                    type="button"
+                    onclick="toggleChatAi('${escapeHtml(tenantId)}', '${encodedJid}')"
                     class="text-xs border px-3 py-1 rounded-lg font-medium cursor-pointer ${btnClass}"
                   >
                     ${btnLabel}
                   </button>
                 </div>
-                <p class="text-xs text-slate-300 bg-slate-900 rounded-lg p-2">${c.last_message || ''}</p>
+                <p class="text-xs text-slate-300 bg-slate-900 rounded-lg p-2">${escapeHtml(c.last_message || '')}</p>
                 <div class="flex gap-2">
                   <input
-                    id="reply_${c.jid}"
+                    id="${inputDomId}"
                     type="text"
                     placeholder="Responder manualmente..."
                     class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
                   />
                   <button
-                    onclick="sendManualReply('${tenantId}', '${encodedJid}', '${c.jid}')"
+                    type="button"
+                    onclick="sendManualReply('${escapeHtml(tenantId)}', '${encodedJid}', '${inputDomId}')"
                     class="bg-sky-600 hover:bg-sky-500 text-white text-xs px-3 py-1.5 rounded-lg cursor-pointer"
                   >
                     Enviar
@@ -520,19 +828,19 @@
 
     async function toggleChatAi(tenantId, encodedJid) {
       try {
-        await apiFetch(`/api/v1/tenants/${tenantId}/chats/${encodedJid}/toggle-ai`, { method: 'POST' });
+        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/chats/${encodedJid}/toggle-ai`, { method: 'POST' });
         await loadChats(tenantId);
       } catch (err) {
         showAlert(err.message, true);
       }
     }
 
-    async function sendManualReply(tenantId, encodedJid, rawJid) {
-      const input = document.getElementById(`reply_${rawJid}`);
-      const text = input.value.trim();
+    async function sendManualReply(tenantId, encodedJid, inputDomId) {
+      const input = document.getElementById(inputDomId);
+      const text = input?.value.trim();
       if (!text) return;
       try {
-        await apiFetch(`/api/v1/tenants/${tenantId}/chats/${encodedJid}/send`, {
+        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/chats/${encodedJid}/send`, {
           method: 'POST',
           body: JSON.stringify({ text })
         });
@@ -544,14 +852,39 @@
       }
     }
 
-    // Restaurar credenciales guardadas al cargar
-    window.addEventListener('DOMContentLoaded', () => {
+    function togglePasswordModal(show) {
+      document.getElementById('passwordModal').classList.toggle('hidden', !show);
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      try {
+        const currentPassword = document.getElementById('currentPwd').value;
+        const newPassword = document.getElementById('newPwd').value;
+        await apiFetch('/api/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        document.getElementById('currentPwd').value = '';
+        document.getElementById('newPwd').value = '';
+        togglePasswordModal(false);
+        showAlert('Contraseña actualizada correctamente.');
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    // Verificar sesión activa al cargar la página
+    window.addEventListener('DOMContentLoaded', async () => {
       const savedUrl = localStorage.getItem('gf_saas_url');
-      const savedKey = localStorage.getItem('gf_saas_key');
       if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
-      if (savedKey) {
-        document.getElementById('apiKeyInput').value = savedKey;
-        saveAuthAndLoad();
+
+      if (getAuthToken()) {
+        try {
+          await enterDashboard();
+        } catch (_) {
+          logoutUser(false);
+        }
       }
     });
   </script>
