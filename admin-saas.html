@@ -583,7 +583,6 @@
 
       await loadTenants();
 
-      // Si es cliente individual, cargar su propio perfil y chats automáticamente
       if (!isSuper && tenantsCache.length > 0) {
         const own = tenantsCache[0];
         document.getElementById('headerBusinessTitle').textContent = own.nombre_negocio;
@@ -757,7 +756,7 @@
         await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
-        qrPollTimer = setInterval(pollQr, 3000);
+        qrPollTimer = setInterval(pollQr, 2000);
       } catch (err) {
         document.getElementById('qrStatusText').textContent = `Error: ${err.message}`;
       }
@@ -778,6 +777,9 @@
 
       btn.disabled = true;
       btn.textContent = 'Generando...';
+      document.getElementById('qrImage').classList.add('hidden');
+      document.getElementById('qrPlaceholder').textContent = 'Preparando código de 8 dígitos...';
+      document.getElementById('qrPlaceholder').classList.remove('hidden');
       document.getElementById('qrStatusText').textContent = 'Estado: Generando código numérico de 8 dígitos...';
 
       try {
@@ -796,7 +798,7 @@
 
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
-        qrPollTimer = setInterval(pollQr, 3000);
+        qrPollTimer = setInterval(pollQr, 2000);
       } catch (err) {
         showAlert(err.message, true);
       } finally {
@@ -842,6 +844,14 @@
           return;
         }
 
+        if (data.status === 'restarting_after_pair') {
+          statusText.textContent = '⏳ Código aceptado por WhatsApp, finalizando vinculación...';
+          img.classList.add('hidden');
+          placeholder.textContent = 'Completando sincronización...';
+          placeholder.classList.remove('hidden');
+          return;
+        }
+
         if (data.pairingCode) {
           pairingText.textContent = data.pairingCode;
           pairingBox.classList.remove('hidden');
@@ -854,6 +864,8 @@
           img.src = data.qr;
           img.classList.remove('hidden');
           placeholder.classList.add('hidden');
+        } else if (data.pairingCode) {
+          statusText.textContent = '🔢 Ingresa el código de 8 dígitos en WhatsApp > Dispositivos vinculados';
         } else {
           statusText.textContent = `Estado: ${data.status}...`;
         }
@@ -999,7 +1011,6 @@
       }
     }
 
-    // Verificar sesión activa al cargar la página
     window.addEventListener('DOMContentLoaded', async () => {
       const savedUrl = localStorage.getItem('gf_saas_url');
       if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
