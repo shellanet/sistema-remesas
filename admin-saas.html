@@ -300,22 +300,71 @@
           <div id="tenantsList" class="space-y-3"></div>
         </div>
 
-        <!-- QR Viewer Box -->
-        <div id="qrPanel" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-5 shadow-lg">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-base font-semibold text-white">Vincular WhatsApp: <span id="qrTenantTitle" class="text-indigo-400"></span></h3>
+        <!-- QR & Pairing Code Viewer Box -->
+        <div id="qrPanel" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-5 shadow-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-semibold text-white">Vincular WhatsApp: <span id="qrTenantTitle" class="text-indigo-400"></span></h3>
+              <p id="qrStatusText" class="font-semibold text-xs text-amber-300 mt-0.5">Estado: Iniciando...</p>
+            </div>
             <button type="button" onclick="closeQrPanel()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cerrar</button>
           </div>
-          <div class="flex flex-col sm:flex-row items-center gap-5">
-            <div class="bg-white p-3 rounded-xl w-52 h-52 flex items-center justify-center shrink-0">
+
+          <!-- Opción 1: Vinculación desde un solo celular (Código de 8 dígitos) -->
+          <div id="pairingSection" class="bg-slate-950 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-emerald-300">📱 Vincular desde el mismo celular (Sin Laptop)</span>
+              <span class="text-[11px] text-slate-400">Código numérico de 8 dígitos</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="pairingPhoneInput"
+                type="tel"
+                inputmode="numeric"
+                placeholder="Número con código de país (Ej: 51987654321)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();requestPairingCode();}"
+                class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+              <button
+                id="requestPairingBtn"
+                type="button"
+                onclick="requestPairingCode()"
+                class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0"
+              >
+                Obtener Código
+              </button>
+            </div>
+
+            <div id="pairingCodeBox" class="hidden bg-slate-900 border border-emerald-500/50 rounded-xl p-3.5 text-center space-y-2">
+              <p class="text-[11px] text-slate-300">
+                En WhatsApp ve a <strong>Dispositivos vinculados &gt; Vincular un dispositivo &gt; Vincular con el número de teléfono</strong> e ingresa:
+              </p>
+              <div class="flex items-center justify-center gap-3 flex-wrap">
+                <span id="pairingCodeText" class="text-2xl sm:text-3xl font-mono font-extrabold tracking-widest text-emerald-400 select-all"></span>
+                <button
+                  id="copyPairingBtn"
+                  type="button"
+                  onclick="copyPairingCode()"
+                  class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
+                >
+                  Copiar Código
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opción 2: Escaneo tradicional por QR -->
+          <div class="flex flex-col sm:flex-row items-center gap-5 pt-1">
+            <div class="bg-white p-3 rounded-xl w-48 h-48 flex items-center justify-center shrink-0">
               <img id="qrImage" src="" alt="QR WhatsApp" class="hidden w-full h-full object-contain" />
               <span id="qrPlaceholder" class="text-slate-600 text-xs text-center">Generando QR...</span>
             </div>
             <div class="space-y-2 text-xs text-slate-300">
-              <p id="qrStatusText" class="font-semibold text-sm text-amber-300">Estado: Iniciando...</p>
+              <p class="font-semibold text-white">📷 O escanea con cámara (si tienes otra pantalla):</p>
               <p>1. Abre WhatsApp en el teléfono del negocio.</p>
               <p>2. Toca <strong>Menú / Configuración &gt; Dispositivos vinculados</strong>.</p>
-              <p>3. Pulsa <strong>Vincular un dispositivo</strong> y escanea este código.</p>
+              <p>3. Pulsa <strong>Vincular un dispositivo</strong> y apunta al QR.</p>
               <button
                 type="button"
                 onclick="logoutTenant(currentQrTenant)"
@@ -697,8 +746,12 @@
       document.getElementById('qrTenantTitle').textContent = tenantId;
       document.getElementById('qrPanel').classList.remove('hidden');
       document.getElementById('qrImage').classList.add('hidden');
+      document.getElementById('qrPlaceholder').textContent = 'Generando QR...';
       document.getElementById('qrPlaceholder').classList.remove('hidden');
-      document.getElementById('qrStatusText').textContent = 'Estado: Solicitando QR...';
+      document.getElementById('qrStatusText').textContent = 'Estado: Iniciando conexión...';
+      document.getElementById('pairingSection').classList.remove('hidden');
+      document.getElementById('pairingCodeBox').classList.add('hidden');
+      document.getElementById('pairingCodeText').textContent = '';
 
       try {
         await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
@@ -710,6 +763,63 @@
       }
     }
 
+    async function requestPairingCode() {
+      if (!currentQrTenant) return;
+      const input = document.getElementById('pairingPhoneInput');
+      const btn = document.getElementById('requestPairingBtn');
+      const rawPhone = input.value.trim();
+      const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^00+/, '');
+
+      if (cleanPhone.length < 10) {
+        showAlert('Ingresa el número completo con código de país (Ej: 51987654321 o 584121234567).', true);
+        input.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Generando...';
+      document.getElementById('qrStatusText').textContent = 'Estado: Generando código numérico de 8 dígitos...';
+
+      try {
+        const data = await apiFetch(`/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/pairing-code`, {
+          method: 'POST',
+          body: JSON.stringify({ phoneNumber: cleanPhone })
+        });
+
+        if (data.pairingCode) {
+          document.getElementById('pairingCodeText').textContent = data.pairingCode;
+          document.getElementById('pairingCodeBox').classList.remove('hidden');
+          document.getElementById('qrStatusText').textContent = '🔢 Código listo: ingrésalo en WhatsApp > Dispositivos vinculados';
+        } else {
+          showAlert('Solicitando código a WhatsApp, aparecerá en unos segundos...');
+        }
+
+        if (qrPollTimer) clearInterval(qrPollTimer);
+        pollQr();
+        qrPollTimer = setInterval(pollQr, 3000);
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Obtener Código';
+      }
+    }
+
+    async function copyPairingCode() {
+      const code = document.getElementById('pairingCodeText').textContent.replace(/-/g, '').trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        const btn = document.getElementById('copyPairingBtn');
+        btn.textContent = '✓ Copiado';
+        setTimeout(() => {
+          btn.textContent = 'Copiar Código';
+        }, 2500);
+      } catch (_) {
+        showAlert(`Copia este código: ${code}`);
+      }
+    }
+
     async function pollQr() {
       if (!currentQrTenant) return;
       try {
@@ -717,16 +827,30 @@
         const img = document.getElementById('qrImage');
         const placeholder = document.getElementById('qrPlaceholder');
         const statusText = document.getElementById('qrStatusText');
+        const pairingBox = document.getElementById('pairingCodeBox');
+        const pairingText = document.getElementById('pairingCodeText');
 
         if (data.status === 'connected') {
           statusText.textContent = `✅ Conectado (${data.phoneNumber || 'WhatsApp activo'})`;
           img.classList.add('hidden');
           placeholder.textContent = '¡Sesión vinculada!';
           placeholder.classList.remove('hidden');
+          document.getElementById('pairingSection').classList.add('hidden');
+          pairingBox.classList.add('hidden');
           clearInterval(qrPollTimer);
           loadTenants();
-        } else if (data.qr) {
-          statusText.textContent = '📲 Escanea el código QR con tu WhatsApp';
+          return;
+        }
+
+        if (data.pairingCode) {
+          pairingText.textContent = data.pairingCode;
+          pairingBox.classList.remove('hidden');
+        }
+
+        if (data.qr) {
+          statusText.textContent = data.pairingCode
+            ? '🔢 Ingresa el código de 8 dígitos en tu teléfono o escanea el QR'
+            : '📲 Escanea el QR o pide un código de 8 dígitos arriba';
           img.src = data.qr;
           img.classList.remove('hidden');
           placeholder.classList.add('hidden');
@@ -738,6 +862,7 @@
 
     function closeQrPanel() {
       document.getElementById('qrPanel').classList.add('hidden');
+      document.getElementById('pairingCodeBox').classList.add('hidden');
       if (qrPollTimer) clearInterval(qrPollTimer);
       currentQrTenant = null;
     }
