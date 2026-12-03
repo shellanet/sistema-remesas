@@ -443,6 +443,13 @@
         .replace(/'/g, '&#39;');
     }
 
+    function normalizePhoneClient(raw) {
+      return String(raw || '')
+        .replace(/\D/g, '')
+        .replace(/^00+/, '')
+        .replace(/^580(\d{10})$/, '58$1');
+    }
+
     function showAuthAlert(msg, isError = true) {
       const el = document.getElementById('authAlert');
       el.textContent = msg;
@@ -741,6 +748,9 @@
     }
 
     async function openQrPanel(tenantId) {
+      if (currentQrTenant && currentQrTenant !== tenantId) {
+        document.getElementById('pairingPhoneInput').value = '';
+      }
       currentQrTenant = tenantId;
       document.getElementById('qrTenantTitle').textContent = tenantId;
       document.getElementById('qrPanel').classList.remove('hidden');
@@ -766,8 +776,7 @@
       if (!currentQrTenant) return;
       const input = document.getElementById('pairingPhoneInput');
       const btn = document.getElementById('requestPairingBtn');
-      const rawPhone = input.value.trim();
-      const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^00+/, '');
+      const cleanPhone = normalizePhoneClient(input.value.trim());
 
       if (cleanPhone.length < 10) {
         showAlert('Ingresa el número completo con código de país (Ej: 51987654321 o 584121234567).', true);
@@ -775,6 +784,7 @@
         return;
       }
 
+      input.value = cleanPhone;
       btn.disabled = true;
       btn.textContent = 'Generando...';
       document.getElementById('qrImage').classList.add('hidden');
@@ -793,6 +803,7 @@
           document.getElementById('pairingCodeBox').classList.remove('hidden');
           document.getElementById('qrStatusText').textContent = '🔢 Código listo: ingrésalo en WhatsApp > Dispositivos vinculados';
         } else {
+          document.getElementById('qrPlaceholder').textContent = 'Esperando código o QR...';
           showAlert('Solicitando código a WhatsApp, aparecerá en unos segundos...');
         }
 
@@ -800,6 +811,8 @@
         pollQr();
         qrPollTimer = setInterval(pollQr, 2000);
       } catch (err) {
+        document.getElementById('qrPlaceholder').textContent = 'No se pudo generar el código';
+        document.getElementById('qrStatusText').textContent = `Error: ${err.message}`;
         showAlert(err.message, true);
       } finally {
         btn.disabled = false;
@@ -852,6 +865,10 @@
           return;
         }
 
+        if (data.lastError && !data.pairingCode) {
+          statusText.textContent = `⚠️ ${data.lastError}`;
+        }
+
         if (data.pairingCode) {
           pairingText.textContent = data.pairingCode;
           pairingBox.classList.remove('hidden');
@@ -866,7 +883,7 @@
           placeholder.classList.add('hidden');
         } else if (data.pairingCode) {
           statusText.textContent = '🔢 Ingresa el código de 8 dígitos en WhatsApp > Dispositivos vinculados';
-        } else {
+        } else if (!data.lastError) {
           statusText.textContent = `Estado: ${data.status}...`;
         }
       } catch (_) {}
