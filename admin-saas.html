@@ -137,7 +137,8 @@
             <input
               id="difusionUrlInput"
               type="text"
-              placeholder="https://tu-servicio-difusion.onrender.com"
+              value="https://globalflow-difusion.onrender.com"
+              placeholder="https://globalflow-difusion.onrender.com"
               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-sky-500"
             />
           </div>
@@ -318,8 +319,8 @@
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-semibold text-white">📢 Motor de Difusión (Estados y Canal)</span>
               <code class="text-xs text-sky-300 bg-slate-950 px-2 py-0.5 rounded border border-sky-500/20">global-flow-difusion</code>
-              <span id="difusionStatusBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                Configura URL de Difusión
+              <span id="difusionStatusBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                Verificando...
               </span>
             </div>
             <button
@@ -339,6 +340,7 @@
             <input
               id="dashboardDifusionUrlInput"
               type="text"
+              value="https://globalflow-difusion.onrender.com"
               placeholder="URL Render Difusión (Ej: https://globalflow-difusion.onrender.com)"
               onkeydown="if(event.key==='Enter'){event.preventDefault();saveDifusionUrl();}"
               class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
@@ -471,6 +473,9 @@
   </div>
 
   <script>
+    const DEFAULT_IA_URL = 'https://globalflow-wa-api.onrender.com';
+    const DEFAULT_DIFUSION_URL = 'https://globalflow-difusion.onrender.com';
+
     let currentUser = null; // { tenantId, role, email }
     let tenantsCache = [];
     let currentQrTenant = null;
@@ -481,14 +486,14 @@
     function getBaseUrl() {
       const saved = localStorage.getItem('gf_saas_url');
       const inputVal = document.getElementById('apiUrlInput')?.value.trim();
-      return (inputVal || saved || 'https://globalflow-wa-api.onrender.com').replace(/\/$/, '');
+      return (inputVal || saved || DEFAULT_IA_URL).replace(/\/+$/, '');
     }
 
     function getDifusionBaseUrl() {
       const dashVal = document.getElementById('dashboardDifusionUrlInput')?.value.trim();
       const loginVal = document.getElementById('difusionUrlInput')?.value.trim();
       const saved = localStorage.getItem('gf_difusion_url');
-      return (dashVal || loginVal || saved || '').replace(/\/$/, '');
+      return (dashVal || loginVal || saved || DEFAULT_DIFUSION_URL).replace(/\/+$/, '');
     }
 
     function saveDifusionUrl() {
@@ -535,7 +540,7 @@
         ? 'rounded-xl px-4 py-3 text-sm border bg-rose-950/60 border-rose-500/40 text-rose-200'
         : 'rounded-xl px-4 py-3 text-sm border bg-emerald-950/60 border-emerald-500/40 text-emerald-200';
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 5000);
+      setTimeout(() => el.classList.add('hidden'), 6000);
     }
 
     function switchAuthTab(mode) {
@@ -552,21 +557,50 @@
         : 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
     }
 
-    async function apiFetchWithBase(baseUrl, path, options = {}) {
-      const token = getAuthToken();
-      const res = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(options.headers || {})
-        }
-      });
+    // Despierta el contenedor de Render si está dormido (cold start ~50s)
+    async function wakeRenderServer(baseUrl, onProgress) {
+      const cleanUrl = baseUrl.replace(/\/+$/, '');
+      for (let intento = 1; intento <= 12; intento++) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 8000);
+          const res = await fetch(`${cleanUrl}/`, { method: 'GET', signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) return true;
+        } catch (_) {}
+        if (onProgress) onProgress(intento, 12);
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+      return false;
+    }
 
-      const data = await res.json();
-      if (res.status === 401 && path !== '/api/auth/login') {
-        logoutUser(true);
-        throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+    async function apiFetchWithBase(baseUrl, path, options = {}, isSecondary = false) {
+      const token = getAuthToken();
+      let res;
+      try {
+        res = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(options.headers || {})
+          }
+        });
+      } catch (netErr) {
+        throw new Error('Sin conexión o servidor dormido (intenta de nuevo en 30s)');
+      }
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {}
+
+      if (res.status === 401) {
+        if (!isSecondary && path !== '/api/auth/login') {
+          logoutUser(true);
+          throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+        }
+        throw new Error('HTTP 401: JWT_SECRET distinto en Render Difusión');
       }
       if (!res.ok || data.ok === false) {
         throw new Error(data.error || `Error HTTP ${res.status}`);
@@ -575,14 +609,14 @@
     }
 
     async function apiFetch(path, options = {}) {
-      return apiFetchWithBase(getBaseUrl(), path, options);
+      return apiFetchWithBase(getBaseUrl(), path, options, false);
     }
 
     async function handleLogin(e) {
       e.preventDefault();
       localStorage.setItem('gf_saas_url', getBaseUrl());
       const difUrl = document.getElementById('difusionUrlInput')?.value.trim();
-      if (difUrl) localStorage.setItem('gf_difusion_url', difUrl.replace(/\/$/, ''));
+      if (difUrl) localStorage.setItem('gf_difusion_url', difUrl.replace(/\/+$/, ''));
       try {
         const email = document.getElementById('loginEmail').value.trim();
         const password = document.getElementById('loginPassword').value;
@@ -662,7 +696,7 @@
 
       if (canManageDifusion()) {
         document.getElementById('difusionCard').classList.remove('hidden');
-        const savedDif = localStorage.getItem('gf_difusion_url') || '';
+        const savedDif = localStorage.getItem('gf_difusion_url') || DEFAULT_DIFUSION_URL;
         document.getElementById('dashboardDifusionUrlInput').value = savedDif;
         checkDifusionStatus();
       } else {
@@ -690,29 +724,67 @@
       }
     }
 
+    async function fetchDifusionStatusOnce(difUrl) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(`${difUrl}/status`, { method: 'GET', signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    function applyDifusionStatusBadge(badge, st) {
+      if (st.whatsappConnected) {
+        badge.textContent = `Conectado ${st.phoneNumber ? '(' + st.phoneNumber + ')' : ''}`;
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else {
+        badge.textContent = `Desconectado (${st.status || 'esperando QR'})`;
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      }
+    }
+
     async function checkDifusionStatus() {
       const badge = document.getElementById('difusionStatusBadge');
       if (!badge) return;
       const difUrl = getDifusionBaseUrl();
       if (!difUrl) {
         badge.textContent = 'Configura URL de Difusión';
-        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
         return;
       }
+
       badge.textContent = 'Verificando...';
-      badge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+
       try {
-        const data = await apiFetchWithBase(difUrl, '/api/v1/tenants/global-flow-difusion/qr');
-        if (data.status === 'connected') {
-          badge.textContent = `Conectado ${data.phoneNumber ? '(' + data.phoneNumber + ')' : ''}`;
-          badge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-        } else {
-          badge.textContent = data.status || 'Desconectado';
-          badge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-        }
+        const st = await fetchDifusionStatusOnce(difUrl);
+        applyDifusionStatusBadge(badge, st);
       } catch (_) {
-        badge.textContent = 'Sin respuesta (despertando o URL inválida)';
-        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        badge.textContent = 'Despertando Render (1/12)...';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+
+        const awake = await wakeRenderServer(difUrl, (i, total) => {
+          badge.textContent = `Despertando Render (${i}/${total})...`;
+        });
+
+        if (!awake) {
+          badge.textContent = 'Error: Render no respondió (revisa URL)';
+          badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+          return;
+        }
+
+        try {
+          const st = await fetchDifusionStatusOnce(difUrl);
+          applyDifusionStatusBadge(badge, st);
+        } catch (err) {
+          badge.textContent = `Error: ${err.message}`;
+          badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        }
       }
     }
 
@@ -877,12 +949,13 @@
     }
 
     async function openQrPanel(tenantId, customBaseUrl = null) {
-      const targetUrl = (customBaseUrl || (tenantId === 'global-flow-difusion' ? getDifusionBaseUrl() : getBaseUrl())).replace(/\/$/, '');
+      const targetUrl = (customBaseUrl || (tenantId === 'global-flow-difusion' ? getDifusionBaseUrl() : getBaseUrl())).replace(/\/+$/, '');
       if (!targetUrl) {
         showAlert('Configura primero la URL del servidor correspondiente.', true);
         return;
       }
 
+      const isSecondary = targetUrl !== getBaseUrl();
       currentQrTenant = tenantId;
       currentQrBaseUrl = targetUrl;
 
@@ -897,8 +970,24 @@
       document.getElementById('pairingCodeBox').classList.add('hidden');
       document.getElementById('pairingCodeText').textContent = '';
 
+      if (isSecondary) {
+        document.getElementById('qrStatusText').textContent = 'Estado: Verificando servidor de Difusión...';
+        const awake = await wakeRenderServer(targetUrl, (i, total) => {
+          document.getElementById('qrStatusText').textContent = `Estado: Despertando Render Difusión (${i}/${total})...`;
+        });
+        if (!awake) {
+          document.getElementById('qrStatusText').textContent = 'Error: El servidor de Difusión no respondió.';
+          return;
+        }
+      }
+
       try {
-        await apiFetchWithBase(currentQrBaseUrl, `/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
+        await apiFetchWithBase(
+          currentQrBaseUrl,
+          `/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`,
+          { method: 'POST' },
+          isSecondary
+        );
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
         qrPollTimer = setInterval(pollQr, 3000);
@@ -920,6 +1009,7 @@
         return;
       }
 
+      const isSecondary = currentQrBaseUrl !== getBaseUrl();
       btn.disabled = true;
       btn.textContent = 'Generando...';
       document.getElementById('qrStatusText').textContent = 'Estado: Generando código numérico de 8 dígitos...';
@@ -931,7 +1021,8 @@
           {
             method: 'POST',
             body: JSON.stringify({ phoneNumber: cleanPhone })
-          }
+          },
+          isSecondary
         );
 
         if (data.pairingCode) {
@@ -970,10 +1061,13 @@
 
     async function pollQr() {
       if (!currentQrTenant || !currentQrBaseUrl) return;
+      const isSecondary = currentQrBaseUrl !== getBaseUrl();
       try {
         const data = await apiFetchWithBase(
           currentQrBaseUrl,
-          `/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/qr`
+          `/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/qr`,
+          {},
+          isSecondary
         );
         const img = document.getElementById('qrImage');
         const placeholder = document.getElementById('qrPlaceholder');
@@ -1012,7 +1106,11 @@
         } else {
           statusText.textContent = `Estado: ${data.status}...`;
         }
-      } catch (_) {}
+      } catch (err) {
+        if (isSecondary) {
+          document.getElementById('qrStatusText').textContent = `Error: ${err.message}`;
+        }
+      }
     }
 
     function closeQrPanel() {
@@ -1026,8 +1124,14 @@
     async function logoutTenant(tenantId) {
       if (!tenantId) return;
       const targetUrl = currentQrBaseUrl || (tenantId === 'global-flow-difusion' ? getDifusionBaseUrl() : getBaseUrl());
+      const isSecondary = targetUrl !== getBaseUrl();
       try {
-        await apiFetchWithBase(targetUrl, `/api/v1/tenants/${encodeURIComponent(tenantId)}/logout`, { method: 'POST' });
+        await apiFetchWithBase(
+          targetUrl,
+          `/api/v1/tenants/${encodeURIComponent(tenantId)}/logout`,
+          { method: 'POST' },
+          isSecondary
+        );
         showAlert(`Sesión WhatsApp de ${tenantId} cerrada.`);
         closeQrPanel();
         if (tenantId === 'global-flow-difusion') {
@@ -1162,14 +1266,12 @@
 
     // Verificar sesión activa al cargar la página
     window.addEventListener('DOMContentLoaded', async () => {
-      const savedUrl = localStorage.getItem('gf_saas_url');
-      if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
+      const savedUrl = localStorage.getItem('gf_saas_url') || DEFAULT_IA_URL;
+      document.getElementById('apiUrlInput').value = savedUrl;
 
-      const savedDifUrl = localStorage.getItem('gf_difusion_url');
-      if (savedDifUrl) {
-        document.getElementById('difusionUrlInput').value = savedDifUrl;
-        document.getElementById('dashboardDifusionUrlInput').value = savedDifUrl;
-      }
+      const savedDifUrl = localStorage.getItem('gf_difusion_url') || DEFAULT_DIFUSION_URL;
+      document.getElementById('difusionUrlInput').value = savedDifUrl;
+      document.getElementById('dashboardDifusionUrlInput').value = savedDifUrl;
 
       if (getAuthToken()) {
         try {
