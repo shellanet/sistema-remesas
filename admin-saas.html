@@ -119,16 +119,28 @@
         </button>
       </form>
 
-      <!-- Configuración de servidor colapsable -->
+      <!-- Configuración de servidores colapsable -->
       <details class="pt-2 border-t border-slate-800 text-xs text-slate-400">
-        <summary class="cursor-pointer hover:text-slate-200">Servidor API (Avanzado)</summary>
-        <div class="mt-2">
-          <input
-            id="apiUrlInput"
-            type="text"
-            value="https://globalflow-wa-api.onrender.com"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
-          />
+        <summary class="cursor-pointer hover:text-slate-200">Servidores API (Avanzado)</summary>
+        <div class="mt-2 space-y-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Servidor IA (Principal)</label>
+            <input
+              id="apiUrlInput"
+              type="text"
+              value="https://globalflow-wa-api.onrender.com"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Servidor Difusión (Estados y Canal)</label>
+            <input
+              id="difusionUrlInput"
+              type="text"
+              placeholder="https://tu-servicio-difusion.onrender.com"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-sky-500"
+            />
+          </div>
         </div>
       </details>
     </div>
@@ -281,16 +293,16 @@
         </form>
       </section>
 
-      <!-- Right Column: Directorio (solo SuperAdmin) + QR + Chats -->
+      <!-- Right Column: Directorio (IA) + Difusión + QR + Chats -->
       <section class="lg:col-span-7 space-y-6">
 
-        <!-- Lista de Clientes (visible para SuperAdmin; en Cliente muestra su tarjeta resumen) -->
+        <!-- Lista de Clientes / Conexión IA -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
           <div class="flex items-center justify-between mb-4">
             <h2 id="listSectionTitle" class="text-lg font-semibold text-white">Estado de Conexión WhatsApp</h2>
             <button
               type="button"
-              onclick="loadTenants()"
+              onclick="loadTenants(); checkDifusionStatus();"
               class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer"
             >
               Actualizar
@@ -298,6 +310,47 @@
           </div>
 
           <div id="tenantsList" class="space-y-3"></div>
+        </div>
+
+        <!-- Tarjeta Dedicada: Motor de Difusión (Estados y Canal) -->
+        <div id="difusionCard" class="hidden bg-slate-900 border border-sky-500/30 rounded-2xl p-5 shadow-lg space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white">📢 Motor de Difusión (Estados y Canal)</span>
+              <code class="text-xs text-sky-300 bg-slate-950 px-2 py-0.5 rounded border border-sky-500/20">global-flow-difusion</code>
+              <span id="difusionStatusBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                Configura URL de Difusión
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="openDifusionQrPanel()"
+              class="text-xs bg-sky-600 hover:bg-sky-500 font-semibold px-3.5 py-1.5 rounded-lg text-white cursor-pointer shrink-0"
+            >
+              Vincular Difusión (QR / Código)
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-400">
+            Sesión independiente en Render para publicar estados de WhatsApp y el canal sin afectar la IA.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input
+              id="dashboardDifusionUrlInput"
+              type="text"
+              placeholder="URL Render Difusión (Ej: https://globalflow-difusion.onrender.com)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();saveDifusionUrl();}"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+            />
+            <button
+              type="button"
+              onclick="saveDifusionUrl()"
+              class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 font-medium px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0"
+            >
+              Guardar URL
+            </button>
+          </div>
         </div>
 
         <!-- QR & Pairing Code Viewer Box -->
@@ -322,7 +375,7 @@
                 id="pairingPhoneInput"
                 type="tel"
                 inputmode="numeric"
-                placeholder="Número con código de país (Ej: 51987654321)"
+                placeholder="Número con código de país (Ej: 51960205059)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();requestPairingCode();}"
                 class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
@@ -421,6 +474,7 @@
     let currentUser = null; // { tenantId, role, email }
     let tenantsCache = [];
     let currentQrTenant = null;
+    let currentQrBaseUrl = null;
     let qrPollTimer = null;
     let currentChatsTenant = null;
 
@@ -428,6 +482,28 @@
       const saved = localStorage.getItem('gf_saas_url');
       const inputVal = document.getElementById('apiUrlInput')?.value.trim();
       return (inputVal || saved || 'https://globalflow-wa-api.onrender.com').replace(/\/$/, '');
+    }
+
+    function getDifusionBaseUrl() {
+      const dashVal = document.getElementById('dashboardDifusionUrlInput')?.value.trim();
+      const loginVal = document.getElementById('difusionUrlInput')?.value.trim();
+      const saved = localStorage.getItem('gf_difusion_url');
+      return (dashVal || loginVal || saved || '').replace(/\/$/, '');
+    }
+
+    function saveDifusionUrl() {
+      const url = getDifusionBaseUrl();
+      if (!url) {
+        showAlert('Ingresa la URL de tu servicio de Difusión en Render.', true);
+        return;
+      }
+      localStorage.setItem('gf_difusion_url', url);
+      const loginInput = document.getElementById('difusionUrlInput');
+      const dashInput = document.getElementById('dashboardDifusionUrlInput');
+      if (loginInput) loginInput.value = url;
+      if (dashInput) dashInput.value = url;
+      showAlert('URL del servidor de Difusión guardada.');
+      checkDifusionStatus();
     }
 
     function getAuthToken() {
@@ -441,13 +517,6 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    }
-
-    function normalizePhoneClient(raw) {
-      return String(raw || '')
-        .replace(/\D/g, '')
-        .replace(/^00+/, '')
-        .replace(/^580(\d{10})$/, '58$1');
     }
 
     function showAuthAlert(msg, isError = true) {
@@ -483,9 +552,9 @@
         : 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
     }
 
-    async function apiFetch(path, options = {}) {
+    async function apiFetchWithBase(baseUrl, path, options = {}) {
       const token = getAuthToken();
-      const res = await fetch(`${getBaseUrl()}${path}`, {
+      const res = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
@@ -505,9 +574,15 @@
       return data;
     }
 
+    async function apiFetch(path, options = {}) {
+      return apiFetchWithBase(getBaseUrl(), path, options);
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
       localStorage.setItem('gf_saas_url', getBaseUrl());
+      const difUrl = document.getElementById('difusionUrlInput')?.value.trim();
+      if (difUrl) localStorage.setItem('gf_difusion_url', difUrl.replace(/\/$/, ''));
       try {
         const email = document.getElementById('loginEmail').value.trim();
         const password = document.getElementById('loginPassword').value;
@@ -553,6 +628,10 @@
       }
     }
 
+    function canManageDifusion() {
+      return currentUser?.role === 'superadmin' || currentUser?.tenantId === 'global-flow';
+    }
+
     async function enterDashboard() {
       const me = await apiFetch('/api/auth/me');
       currentUser = me.user;
@@ -571,14 +650,23 @@
         document.getElementById('clearFormBtn').classList.remove('hidden');
         document.getElementById('tenantId').readOnly = false;
         document.getElementById('tenantId').className = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500';
-        document.getElementById('listSectionTitle').textContent = 'Clientes Registrados (Vista Global)';
+        document.getElementById('listSectionTitle').textContent = 'Clientes Registrados (Servidor IA)';
       } else {
         roleBadge.textContent = 'Cuenta Empresarial';
         roleBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
         document.getElementById('superAdminPresets').classList.add('hidden');
         document.getElementById('clearFormBtn').classList.add('hidden');
         document.getElementById('tenantId').readOnly = true;
-        document.getElementById('listSectionTitle').textContent = 'Estado de Conexión WhatsApp';
+        document.getElementById('listSectionTitle').textContent = 'Estado de Conexión WhatsApp (IA)';
+      }
+
+      if (canManageDifusion()) {
+        document.getElementById('difusionCard').classList.remove('hidden');
+        const savedDif = localStorage.getItem('gf_difusion_url') || '';
+        document.getElementById('dashboardDifusionUrlInput').value = savedDif;
+        checkDifusionStatus();
+      } else {
+        document.getElementById('difusionCard').classList.add('hidden');
       }
 
       try {
@@ -590,14 +678,41 @@
 
       await loadTenants();
 
+      // Si es cliente individual, cargar su propio perfil y chats automáticamente
       if (!isSuper && tenantsCache.length > 0) {
-        const own = tenantsCache[0];
+        const own = tenantsCache.find((t) => t.id === currentUser.tenantId) || tenantsCache[0];
         document.getElementById('headerBusinessTitle').textContent = own.nombre_negocio;
         editTenant(own.id, false);
         openChatsPanel(own.id);
       } else if (isSuper && tenantsCache.length > 0) {
         const mainTenant = tenantsCache.find((t) => t.id === currentUser.tenantId) || tenantsCache[0];
         editTenant(mainTenant.id, false);
+      }
+    }
+
+    async function checkDifusionStatus() {
+      const badge = document.getElementById('difusionStatusBadge');
+      if (!badge) return;
+      const difUrl = getDifusionBaseUrl();
+      if (!difUrl) {
+        badge.textContent = 'Configura URL de Difusión';
+        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        return;
+      }
+      badge.textContent = 'Verificando...';
+      badge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      try {
+        const data = await apiFetchWithBase(difUrl, '/api/v1/tenants/global-flow-difusion/qr');
+        if (data.status === 'connected') {
+          badge.textContent = `Conectado ${data.phoneNumber ? '(' + data.phoneNumber + ')' : ''}`;
+          badge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        } else {
+          badge.textContent = data.status || 'Desconectado';
+          badge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        }
+      } catch (_) {
+        badge.textContent = 'Sin respuesta (despertando o URL inválida)';
+        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
       }
     }
 
@@ -617,13 +732,16 @@
     function renderTenants() {
       const container = document.getElementById('tenantsList');
       const isSuper = currentUser?.role === 'superadmin';
+      const visibleTenants = canManageDifusion()
+        ? tenantsCache.filter((t) => t.id !== 'global-flow-difusion')
+        : tenantsCache;
 
-      if (tenantsCache.length === 0) {
+      if (visibleTenants.length === 0) {
         container.innerHTML = '<p class="text-sm text-slate-400">No hay perfiles disponibles.</p>';
         return;
       }
 
-      container.innerHTML = tenantsCache
+      container.innerHTML = visibleTenants
         .map((t) => {
           const connected = t.wa_status === 'connected';
           const badge = connected
@@ -747,12 +865,29 @@
       }
     }
 
-    async function openQrPanel(tenantId) {
-      if (currentQrTenant && currentQrTenant !== tenantId) {
-        document.getElementById('pairingPhoneInput').value = '';
+    function openDifusionQrPanel() {
+      const difUrl = getDifusionBaseUrl();
+      if (!difUrl) {
+        showAlert('Pega primero la URL de tu servicio de Difusión en Render y pulsa Guardar URL.', true);
+        document.getElementById('dashboardDifusionUrlInput')?.focus();
+        return;
       }
+      localStorage.setItem('gf_difusion_url', difUrl);
+      openQrPanel('global-flow-difusion', difUrl);
+    }
+
+    async function openQrPanel(tenantId, customBaseUrl = null) {
+      const targetUrl = (customBaseUrl || (tenantId === 'global-flow-difusion' ? getDifusionBaseUrl() : getBaseUrl())).replace(/\/$/, '');
+      if (!targetUrl) {
+        showAlert('Configura primero la URL del servidor correspondiente.', true);
+        return;
+      }
+
       currentQrTenant = tenantId;
-      document.getElementById('qrTenantTitle').textContent = tenantId;
+      currentQrBaseUrl = targetUrl;
+
+      const roleLabel = tenantId === 'global-flow-difusion' ? 'Difusión' : 'IA';
+      document.getElementById('qrTenantTitle').textContent = `${tenantId} (${roleLabel})`;
       document.getElementById('qrPanel').classList.remove('hidden');
       document.getElementById('qrImage').classList.add('hidden');
       document.getElementById('qrPlaceholder').textContent = 'Generando QR...';
@@ -763,56 +898,54 @@
       document.getElementById('pairingCodeText').textContent = '';
 
       try {
-        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
+        await apiFetchWithBase(currentQrBaseUrl, `/api/v1/tenants/${encodeURIComponent(tenantId)}/connect`, { method: 'POST' });
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
-        qrPollTimer = setInterval(pollQr, 2000);
+        qrPollTimer = setInterval(pollQr, 3000);
       } catch (err) {
         document.getElementById('qrStatusText').textContent = `Error: ${err.message}`;
       }
     }
 
     async function requestPairingCode() {
-      if (!currentQrTenant) return;
+      if (!currentQrTenant || !currentQrBaseUrl) return;
       const input = document.getElementById('pairingPhoneInput');
       const btn = document.getElementById('requestPairingBtn');
-      const cleanPhone = normalizePhoneClient(input.value.trim());
+      const rawPhone = input.value.trim();
+      const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^00+/, '');
 
       if (cleanPhone.length < 10) {
-        showAlert('Ingresa el número completo con código de país (Ej: 51987654321 o 584121234567).', true);
+        showAlert('Ingresa el número completo con código de país (Ej: 51960205059).', true);
         input.focus();
         return;
       }
 
-      input.value = cleanPhone;
       btn.disabled = true;
       btn.textContent = 'Generando...';
-      document.getElementById('qrImage').classList.add('hidden');
-      document.getElementById('qrPlaceholder').textContent = 'Preparando código de 8 dígitos...';
-      document.getElementById('qrPlaceholder').classList.remove('hidden');
       document.getElementById('qrStatusText').textContent = 'Estado: Generando código numérico de 8 dígitos...';
 
       try {
-        const data = await apiFetch(`/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/pairing-code`, {
-          method: 'POST',
-          body: JSON.stringify({ phoneNumber: cleanPhone })
-        });
+        const data = await apiFetchWithBase(
+          currentQrBaseUrl,
+          `/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/pairing-code`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ phoneNumber: cleanPhone })
+          }
+        );
 
         if (data.pairingCode) {
           document.getElementById('pairingCodeText').textContent = data.pairingCode;
           document.getElementById('pairingCodeBox').classList.remove('hidden');
           document.getElementById('qrStatusText').textContent = '🔢 Código listo: ingrésalo en WhatsApp > Dispositivos vinculados';
         } else {
-          document.getElementById('qrPlaceholder').textContent = 'Esperando código o QR...';
           showAlert('Solicitando código a WhatsApp, aparecerá en unos segundos...');
         }
 
         if (qrPollTimer) clearInterval(qrPollTimer);
         pollQr();
-        qrPollTimer = setInterval(pollQr, 2000);
+        qrPollTimer = setInterval(pollQr, 3000);
       } catch (err) {
-        document.getElementById('qrPlaceholder').textContent = 'No se pudo generar el código';
-        document.getElementById('qrStatusText').textContent = `Error: ${err.message}`;
         showAlert(err.message, true);
       } finally {
         btn.disabled = false;
@@ -836,9 +969,12 @@
     }
 
     async function pollQr() {
-      if (!currentQrTenant) return;
+      if (!currentQrTenant || !currentQrBaseUrl) return;
       try {
-        const data = await apiFetch(`/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/qr`);
+        const data = await apiFetchWithBase(
+          currentQrBaseUrl,
+          `/api/v1/tenants/${encodeURIComponent(currentQrTenant)}/qr`
+        );
         const img = document.getElementById('qrImage');
         const placeholder = document.getElementById('qrPlaceholder');
         const statusText = document.getElementById('qrStatusText');
@@ -853,20 +989,12 @@
           document.getElementById('pairingSection').classList.add('hidden');
           pairingBox.classList.add('hidden');
           clearInterval(qrPollTimer);
-          loadTenants();
+          if (currentQrTenant === 'global-flow-difusion') {
+            checkDifusionStatus();
+          } else {
+            loadTenants();
+          }
           return;
-        }
-
-        if (data.status === 'restarting_after_pair') {
-          statusText.textContent = '⏳ Código aceptado por WhatsApp, finalizando vinculación...';
-          img.classList.add('hidden');
-          placeholder.textContent = 'Completando sincronización...';
-          placeholder.classList.remove('hidden');
-          return;
-        }
-
-        if (data.lastError && !data.pairingCode) {
-          statusText.textContent = `⚠️ ${data.lastError}`;
         }
 
         if (data.pairingCode) {
@@ -881,9 +1009,7 @@
           img.src = data.qr;
           img.classList.remove('hidden');
           placeholder.classList.add('hidden');
-        } else if (data.pairingCode) {
-          statusText.textContent = '🔢 Ingresa el código de 8 dígitos en WhatsApp > Dispositivos vinculados';
-        } else if (!data.lastError) {
+        } else {
           statusText.textContent = `Estado: ${data.status}...`;
         }
       } catch (_) {}
@@ -894,15 +1020,21 @@
       document.getElementById('pairingCodeBox').classList.add('hidden');
       if (qrPollTimer) clearInterval(qrPollTimer);
       currentQrTenant = null;
+      currentQrBaseUrl = null;
     }
 
     async function logoutTenant(tenantId) {
       if (!tenantId) return;
+      const targetUrl = currentQrBaseUrl || (tenantId === 'global-flow-difusion' ? getDifusionBaseUrl() : getBaseUrl());
       try {
-        await apiFetch(`/api/v1/tenants/${encodeURIComponent(tenantId)}/logout`, { method: 'POST' });
+        await apiFetchWithBase(targetUrl, `/api/v1/tenants/${encodeURIComponent(tenantId)}/logout`, { method: 'POST' });
         showAlert(`Sesión WhatsApp de ${tenantId} cerrada.`);
         closeQrPanel();
-        loadTenants();
+        if (tenantId === 'global-flow-difusion') {
+          checkDifusionStatus();
+        } else {
+          loadTenants();
+        }
       } catch (err) {
         showAlert(err.message, true);
       }
@@ -1028,9 +1160,16 @@
       }
     }
 
+    // Verificar sesión activa al cargar la página
     window.addEventListener('DOMContentLoaded', async () => {
       const savedUrl = localStorage.getItem('gf_saas_url');
       if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
+
+      const savedDifUrl = localStorage.getItem('gf_difusion_url');
+      if (savedDifUrl) {
+        document.getElementById('difusionUrlInput').value = savedDifUrl;
+        document.getElementById('dashboardDifusionUrlInput').value = savedDifUrl;
+      }
 
       if (getAuthToken()) {
         try {
