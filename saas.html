@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp IA Pro — Tu Asistente Virtual 24/7</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- =====================================================================
+       CONFIGURACIÓN CENTRAL (Conecta aquí tus rutas actuales de Render)
+       ===================================================================== -->
+  <script>
+    const API_CONFIG = {
+      BASE_URL: "https://globalflow-wa-api.onrender.com",
+      // Ajusta estos endpoints si en tu server.js ya tienen otro nombre para Admin SaaS
+      ENDPOINTS: {
+        STATUS: "/api/tenant/status",         // GET ?token=...
+        CONNECT: "/api/tenant/connect",       // POST { token, mode: 'qr'|'code', phone }
+        DISCONNECT: "/api/tenant/disconnect", // POST { token }
+        SETTINGS: "/api/tenant/settings",     // POST { token, ... }
+        CHATS: "/api/tenant/chats",           // GET ?token=...
+        TOGGLE_CHAT: "/api/tenant/chat-pause",// POST { token, jid, paused }
+        REGISTER_TRIAL: "/api/tenant/trial"   // POST { business_name, owner_phone, plan }
+      },
+      PAYMENT_INFO: {
+        YAPE_PLIN_NUMBER: "999-999-999",
+        YAPE_PLIN_NAME: "Jeferson Contreras",
+        BCP_ACCOUNT: "191-00000000-0-00",
+        BCP_CCI: "00219100000000000000",
+        BINANCE_PAY_ID: "TU_ID_BINANCE",
+        SUPPORT_WHATSAPP: "51999999999"
+      }
+    };
+  </script>
+
+  <!-- =====================================================================
+       BARRA DE NAVEGACIÓN SUPERIOR
+       ===================================================================== -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchMainView('landing')">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
+          IA
+        </div>
+        <div>
+          <span class="font-bold text-white tracking-tight block leading-none">Asistente WhatsApp IA</span>
+          <span class="text-[11px] text-emerald-400">Automatización inteligente 24/7</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="navPlansBtn" onclick="switchMainView('landing')"
+          class="hidden sm:inline-block text-xs text-slate-300 hover:text-white px-3 py-1.5 rounded-lg">
+          Planes y Precios
+        </button>
+        <button id="navLoginBtn" onclick="openAccessModal()"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl font-medium transition">
+          Ya tengo cuenta
+        </button>
+        <button id="navDashboardBtn" onclick="switchMainView('dashboard')"
+          class="hidden text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl font-semibold transition">
+          Mi Panel IA
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       VISTA 1: LANDING DE BIENVENIDA + EXPLICACIÓN + PLANES
+       ===================================================================== -->
+  <div id="landingView" class="space-y-16 pb-20">
+
+    <!-- Hero de Bienvenida -->
+    <section class="max-w-5xl mx-auto px-4 pt-12 text-center space-y-6">
+      <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-700/60">
+        Prueba Gratis 3 Días • Sin conocimientos técnicos
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
+        Tu WhatsApp respondiendo clientes y vendiendo <span class="text-emerald-400">24/7 en automático</span>
+      </h1>
+      <p class="max-w-2xl mx-auto text-slate-300 text-base sm:text-lg leading-relaxed">
+        Conecta tu número en 30 segundos. Nuestra Inteligencia Artificial atiende consultas, envía precios, publica estados y te avisa cuando un cliente quiere cerrar compra.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <a href="#planes"
+          class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-7 py-3.5 rounded-2xl text-base shadow-lg shadow-emerald-500/20 transition">
+          Empezar Prueba Gratis
+        </a>
+        <a href="#como-funciona"
+          class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-medium px-7 py-3.5 rounded-2xl text-base transition">
+          Ver cómo funciona
+        </a>
+      </div>
+    </section>
+
+    <!-- Cómo funciona (3 Pasos Simples) -->
+    <section id="como-funciona" class="max-w-5xl mx-auto px-4 space-y-8">
+      <div class="text-center space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Tan fácil como enviar un mensaje</h2>
+        <p class="text-sm text-slate-400">No necesitas instalar programas ni comprar otro celular</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center">1</div>
+          <h3 class="text-lg font-bold text-white">Elige tu plan</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Activa la prueba gratuita al instante o elige un plan mensual con Yape, Plin, BCP o Binance Pay.
+          </p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center">2</div>
+          <h3 class="text-lg font-bold text-white">Vincula tu WhatsApp</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Escanea el código QR o ingresa un código de 8 dígitos desde "Dispositivos vinculados" en tu WhatsApp.
+          </p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center">3</div>
+          <h3 class="text-lg font-bold text-white">Personaliza y listo</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Elige una plantilla de negocio, define horarios y pausa la IA en cualquier chat cuando quieras responder tú.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Todo lo que hace el sistema -->
+    <section class="max-w-5xl mx-auto px-4">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-3xl p-6 sm:p-10 space-y-6">
+        <h2 class="text-2xl font-bold text-white text-center">Todo lo que incluye tu panel de control</h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Respuestas humanas con IA</p>
+            <p class="text-slate-400 text-xs">Responde precios, ubicaciones y dudas al segundo sin sonar como robot.</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Pausa inteligente por chat</p>
+            <p class="text-slate-400 text-xs">Si tú intervienes en un chat, puedes pausar la IA solo para ese cliente.</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Estados automáticos</p>
+            <p class="text-slate-400 text-xs">Configura cada cuánto tiempo se publican y renuevan tus estados promocionales.</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Horarios a tu medida</p>
+            <p class="text-slate-400 text-xs">Actívala 24/7 o solo fuera de tu horario de oficina o descanso.</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Asistente de instrucciones fácil</p>
+            <p class="text-slate-400 text-xs">Botones con sugerencias listas para armar las reglas de tu negocio sin saber programar.</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 p-4 rounded-xl space-y-1">
+            <p class="font-semibold text-emerald-400">Conexión sin cámara</p>
+            <p class="text-slate-400 text-xs">Vincula con QR o con código numérico de 8 dígitos desde un solo celular.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Planes y Precios -->
+    <section id="planes" class="max-w-5xl mx-auto px-4 space-y-8">
+      <div class="text-center space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Elige tu plan ideal</h2>
+        <p class="text-sm text-slate-400">Comienza gratis hoy mismo y escala cuando tu negocio lo necesite</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+
+        <!-- Plan Free -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300">Para probar</span>
+            <div>
+              <h3 class="text-xl font-bold text-white">Plan Prueba Gratis</h3>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-white">S/ 0</span>
+                <span class="text-xs text-slate-400">/ 3 días completos</span>
+              </div>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-300">
+              <li>&#10003; 1 número de WhatsApp conectado</li>
+              <li>&#10003; Respuestas con IA ilimitadas (3 días)</li>
+              <li>&#10003; Plantillas y sugerencias interactivas</li>
+              <li>&#10003; Pausa y activación por chat</li>
+              <li class="text-slate-500">&#10005; Sin Estados automáticos</li>
+            </ul>
+          </div>
+          <button onclick="selectPlan('free', 'Plan Prueba Gratis (3 días)', 0, 0)"
+            class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+            Activar Prueba Gratis
+          </button>
+        </div>
+
+        <!-- Plan Emprendedor -->
+        <div class="bg-slate-900 border-2 border-emerald-500 rounded-2xl p-6 flex flex-col justify-between space-y-6 relative shadow-xl shadow-emerald-950/40">
+          <span class="absolute -top-3 right-5 bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-3 py-0.5 rounded-full uppercase">
+            Más Elegido
+          </span>
+          <div class="space-y-4">
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-950 text-emerald-400">Negocios y Tiendas</span>
+            <div>
+              <h3 class="text-xl font-bold text-white">Plan Emprendedor</h3>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold text-white">S/ 49</span>
+                <span class="text-xs text-slate-400">/ mes ($15 USD)</span>
+              </div>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-300">
+              <li>&#10003; 1 número de WhatsApp 24/7</li>
+              <li>&#10003; IA personalizada con memoria inteligente</li>
+              <li>&#10003; Control total de horarios de atención</li>
+              <li>&#10003; Panel de chats y pausa individual</li>
+              <li>&#10003; Soporte por WhatsApp</li>
+            </ul>
+          </div>
+          <button onclick="selectPlan('emprendedor', 'Plan Emprendedor Mensual', 49, 15)"
+            class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+            Elegir Plan Emprendedor
+          </button>
+        </div>
+
+        <!-- Plan Negocio Pro -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-950 text-indigo-300">Automatización Total</span>
+            <div>
+              <h3 class="text-xl font-bold text-white">Plan Negocio Pro</h3>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold text-white">S/ 89</span>
+                <span class="text-xs text-slate-400">/ mes ($25 USD)</span>
+              </div>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-300">
+              <li>&#10003; Todo lo del Plan Emprendedor</li>
+              <li>&#10003; <strong>Estados de WhatsApp automáticos</strong></li>
+              <li>&#10003; Configuración de duración y frecuencia</li>
+              <li>&#10003; Te armamos tu prompt inicial gratis</li>
+              <li>&#10003; Atención prioritaria</li>
+            </ul>
+          </div>
+          <button onclick="selectPlan('pro', 'Plan Negocio Pro Mensual', 89, 25)"
+            class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">
+            Elegir Plan Pro
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =====================================================================
+       VISTA 2: CARRITO / CHECKOUT MODERNO (YAPE, PLIN, BCP, BINANCE, FREE)
+       ===================================================================== -->
+  <div id="checkoutView" class="hidden max-w-2xl mx-auto px-4 py-10 space-y-6">
+    <button onclick="switchMainView('landing')" class="text-xs text-slate-400 hover:text-white flex items-center gap-1">
+      &larr; Volver a los planes
+    </button>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+      <div class="border-b border-slate-800 pb-4 flex items-center justify-between">
+        <div>
+          <span class="text-xs text-emerald-400 font-semibold uppercase">Resumen de tu pedido</span>
+          <h2 id="checkoutPlanName" class="text-xl font-bold text-white mt-0.5">Plan Emprendedor</h2>
+        </div>
+        <div class="text-right">
+          <span id="checkoutPricePEN" class="text-2xl font-extrabold text-emerald-400 block">S/ 49</span>
+          <span id="checkoutPriceUSD" class="text-xs text-slate-400">$15 USD</span>
+        </div>
+      </div>
+
+      <!-- Datos rápidos de registro -->
+      <div class="space-y-4">
+        <h3 class="text-sm font-semibold text-white">1. Datos de tu negocio (para crear tu acceso)</h3>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nombre de tu negocio *</label>
+            <input id="regBusinessName" type="text" placeholder="Ej: Bodega San Martín"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tu número de WhatsApp *</label>
+            <input id="regOwnerPhone" type="tel" placeholder="Ej: 51987654321"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección de Métodos de Pago (Se oculta si el plan es Gratis) -->
+      <div id="paymentMethodsSection" class="space-y-4">
+        <h3 class="text-sm font-semibold text-white">2. Elige tu método de pago</h3>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectPaymentMethod('yape')" id="pm-yape"
+            class="pm-btn border-2 border-emerald-500 bg-emerald-950/30 rounded-xl p-3 text-center">
+            <span class="block text-sm font-bold text-white">Yape / Plin</span>
+            <span class="text-[11px] text-emerald-400">Inmediato</span>
+          </button>
+          <button type="button" onclick="selectPaymentMethod('bcp')" id="pm-bcp"
+            class="pm-btn border border-slate-700 bg-slate-950 rounded-xl p-3 text-center">
+            <span class="block text-sm font-bold text-white">BCP</span>
+            <span class="text-[11px] text-slate-400">Transferencia</span>
+          </button>
+          <button type="button" onclick="selectPaymentMethod('binance')" id="pm-binance"
+            class="pm-btn border border-slate-700 bg-slate-950 rounded-xl p-3 text-center">
+            <span class="block text-sm font-bold text-white">Binance Pay</span>
+            <span class="text-[11px] text-amber-400">USDT</span>
+          </button>
+        </div>
+
+        <!-- Detalles dinámicos del método elegido -->
+        <div id="paymentDetailsBox" class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2 text-sm">
+          <!-- Rellenado por JS -->
+        </div>
+      </div>
+
+      <!-- Botón final de activación y redirección -->
+      <div class="pt-2 space-y-2">
+        <button onclick="completeOrderAndRedirect()" id="confirmCheckoutBtn"
+          class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base transition shadow-lg shadow-emerald-500/20">
+          Confirmar Pago y Entrar a mi Panel &rarr;
+        </button>
+        <p class="text-[11px] text-center text-slate-400">
+          Al continuar serás redirigido automáticamente a tu panel para vincular tu WhatsApp.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       VISTA 3: PANEL SAAS DEL CLIENTE ("A PRUEBA DE PRINCIPIANTES")
+       ===================================================================== -->
+  <div id="dashboardView" class="hidden max-w-5xl mx-auto px-4 py-6 space-y-6 pb-20">
+
+    <!-- Banner de Bienvenida / Estado en Vivo -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 id="dashBusinessName" class="text-xl font-bold text-white">Mi Negocio</h1>
+          <span id="dashPlanBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700">
+            Activo
+          </span>
+        </div>
+        <p id="dashTokenLabel" class="text-xs text-slate-400 mt-1">Código de acceso: ...</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="masterPauseBtn" onclick="toggleMasterPause()"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition">
+          Pausar toda la IA
+        </button>
+        <button onclick="logoutClient()"
+          class="px-3 py-2 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300">
+          Salir
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta flotante de feedback -->
+    <div id="dashAlert" class="hidden rounded-xl p-3.5 text-sm border"></div>
+
+    <!-- Navegación por Pestañas Grandes (Fácil para principiantes) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+      <button onclick="switchDashTab('conectar')" id="tab-conectar"
+        class="dash-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white transition">
+        1. Conectar WhatsApp
+      </button>
+      <button onclick="switchDashTab('cerebro')" id="tab-cerebro"
+        class="dash-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+        2. Entrenar IA
+      </button>
+      <button onclick="switchDashTab('tiempos')" id="tab-tiempos"
+        class="dash-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+        3. Horarios y Estados
+      </button>
+      <button onclick="switchDashTab('chats')" id="tab-chats"
+        class="dash-tab py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+        4. Chats en Vivo
+      </button>
+    </div>
+
+    <!-- ==================== PESTAÑA 1: CONECTAR WHATSAPP ==================== -->
+    <div id="panel-conectar" class="dash-panel space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Vincula tu número de WhatsApp</h2>
+            <p class="text-xs text-slate-400">Usa el método que te resulte más cómodo. Toma menos de 30 segundos.</p>
+          </div>
+          <span id="waStatusPill" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-950 text-rose-300 border border-rose-800">
+            Desconectado
+          </span>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <!-- Método QR -->
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase">Opción 1 • Con cámara</span>
+              <h3 class="text-base font-bold text-white">Escanear Código QR</h3>
+              <p class="text-xs text-slate-400">Ideal si abriste este panel en una computadora o tablet.</p>
+            </div>
+            <button onclick="startWhatsAppPairing('qr')"
+              class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+              Mostrar Código QR
+            </button>
+          </div>
+
+          <!-- Método Código 8 Dígitos -->
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase">Opción 2 • Sin cámara (Desde el mismo celular)</span>
+              <h3 class="text-base font-bold text-white">Código de 8 Dígitos</h3>
+              <p class="text-xs text-slate-400">Escribe tu número con código de país (Ej: 51987654321):</p>
+              <input id="pairingPhoneInput" type="tel" placeholder="51987654321"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button onclick="startWhatsAppPairing('code')"
+              class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+              Generar Código de 8 Dígitos
+            </button>
+          </div>
+        </div>
+
+        <!-- Resultado QR / Código -->
+        <div id="pairingResultBox" class="hidden bg-slate-950 border border-emerald-700/50 rounded-2xl p-6 text-center space-y-3">
+          <p id="pairingResultTitle" class="text-sm font-semibold text-emerald-300"></p>
+          <div id="qrImageHolder" class="flex justify-center"></div>
+          <div id="pairingCodeHolder" class="hidden space-y-2">
+            <div id="pairingCodeDigits" class="inline-block bg-slate-900 border-2 border-emerald-500 text-emerald-400 font-mono text-2xl sm:text-3xl tracking-widest px-6 py-3 rounded-2xl select-all">
+            </div>
+            <p class="text-xs text-slate-400">Abre WhatsApp &rarr; 3 puntos &rarr; Dispositivos vinculados &rarr; Vincular dispositivo &rarr; Vincular con número de teléfono.</p>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="disconnectWhatsApp()" class="text-xs text-rose-400 hover:text-rose-300 underline">
+            Desvincular número actual
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PESTAÑA 2: ENTRENAR IA (MODO FÁCIL) ==================== -->
+    <div id="panel-cerebro" class="dash-panel hidden space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white">Enséñale a la IA sobre tu negocio</h2>
+          <p class="text-xs text-slate-400">Elige un ejemplo parecido a tu negocio o usa los botones de ayuda rápida.</p>
+        </div>
+
+        <!-- Ejemplos de Prompt listos en 1 clic -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-emerald-400">Paso A: Carga un ejemplo listo (puedes editarlo luego)</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="loadPromptExample('tienda')"
+              class="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-left">
+              &#128717; Tienda / Catálogo
+            </button>
+            <button type="button" onclick="loadPromptExample('comida')"
+              class="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-left">
+              &#127828; Comida / Delivery
+            </button>
+            <button type="button" onclick="loadPromptExample('servicios')"
+              class="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-left">
+              &#128295; Servicios / Citas
+            </button>
+            <button type="button" onclick="loadPromptExample('cambios')"
+              class="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-left">
+              &#128178; Cambios / Envíos
+            </button>
+          </div>
+        </div>
+
+        <!-- Asistente Guiado para Principiantes -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">Asistente Rápido (Si no sabes qué escribir)</span>
+            <span class="text-[11px] text-slate-400">Llena y presiona "Crear instrucciones"</span>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <input id="wizWhatSell" type="text" placeholder="¿Qué vendes? Ej: Zapatillas y ropa"
+              class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+            <input id="wizPrices" type="text" placeholder="Precios/Envío: Ej: Delivery S/10 Lima"
+              class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+            <input id="wizRules" type="text" placeholder="Dato clave: Ej: Pagos por Yape o BCP"
+              class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <button type="button" onclick="buildPromptFromWizard()"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold transition">
+            + Armar instrucciones automáticamente
+          </button>
+        </div>
+
+        <!-- Sugerencias Interactivas (Chips de 1 toque) -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-300">Paso B: Toca para agregar reglas inteligentes con un clic</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="appendPromptRule('Responde siempre de forma corta y directa, máximo 3 o 4 líneas por mensaje.')"
+              class="px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/60 text-emerald-300 text-xs transition">
+              + Respuestas cortas
+            </button>
+            <button type="button" onclick="appendPromptRule('Pide siempre el nombre del cliente y su distrito o dirección para coordinar el pedido.')"
+              class="px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/60 text-emerald-300 text-xs transition">
+              + Pedir nombre y distrito
+            </button>
+            <button type="button" onclick="appendPromptRule('Nunca inventes precios ni productos que no estén en estas instrucciones. Si no sabes algo, di que un asesor humano confirmará enseguida.')"
+              class="px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/60 text-emerald-300 text-xs transition">
+              + No inventar precios
+            </button>
+            <button type="button" onclick="appendPromptRule('Usa un tono muy amable, cercano y profesional con emojis moderados.')"
+              class="px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/60 text-emerald-300 text-xs transition">
+              + Tono amable con emojis
+            </button>
+            <button type="button" onclick="appendPromptRule('Si el cliente pide hablar con una persona o hace un reclamo, indícale que ya notificaste al encargado.')"
+              class="px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/60 text-emerald-300 text-xs transition">
+              + Pasar reclamos a humano
+            </button>
+          </div>
+        </div>
+
+        <!-- Caja de texto final -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-300">Instrucciones actuales de tu IA (Puedes editar libremente):</label>
+          <textarea id="promptEditorArea" rows="6"
+            class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-emerald-500"
+            placeholder="Escribe aquí qué hace tu negocio, tus precios y cómo quieres que responda..."></textarea>
+        </div>
+
+        <button onclick="saveAllSettings()"
+          class="w-full sm:w-auto px-7 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+          Guardar Instrucciones de la IA
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== PESTAÑA 3: HORARIOS Y ESTADOS ==================== -->
+    <div id="panel-tiempos" class="dash-panel hidden space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white">Control de Tiempos de IA y Estados</h2>
+          <p class="text-xs text-slate-400">Configura cuándo responde la IA y cada cuánto se publican tus estados.</p>
+        </div>
+
+        <!-- Bloque Horario IA -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Horario en que la IA está activa</h3>
+              <p class="text-xs text-slate-400">Si desactivas el horario fijo, responderá las 24 horas.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="cfgScheduleEnabled" type="checkbox" class="w-5 h-5 accent-emerald-500" />
+              <span class="text-xs font-semibold text-emerald-400">Usar horario fijo</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Hora de encendido</label>
+              <input id="cfgScheduleStart" type="time" value="08:00"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Hora de apagado</label>
+              <input id="cfgScheduleEnd" type="time" value="22:00"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tiempo de memoria por conversación</label>
+            <select id="cfgMemoryMinutes"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm">
+              <option value="15">15 minutos (Ideal para consultas rápidas)</option>
+              <option value="30" selected>30 minutos (Recomendado)</option>
+              <option value="60">1 hora</option>
+              <option value="240">4 horas</option>
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1">Si el cliente deja de escribir este tiempo, la IA empieza como una conversación nueva.</p>
+          </div>
+        </div>
+
+        <!-- Bloque Estados de WhatsApp -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Estados Automáticos de WhatsApp</h3>
+              <p class="text-xs text-slate-400">Controla la frecuencia y duración de tus publicaciones en Estados.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="cfgStatusEnabled" type="checkbox" class="w-5 h-5 accent-emerald-500" />
+              <span class="text-xs font-semibold text-emerald-400">Activar Estados</span>
+            </label>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Publicar / Renovar cada:</label>
+              <select id="cfgStatusInterval"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm">
+                <option value="4">Cada 4 horas</option>
+                <option value="8" selected>Cada 8 horas</option>
+                <option value="12">Cada 12 horas</option>
+                <option value="24">Una vez al día (24h)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Duración visible del estado:</label>
+              <select id="cfgStatusDuration"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm">
+                <option value="24" selected>24 horas (Estándar WhatsApp)</option>
+                <option value="12">12 horas (Eliminar antes)</option>
+                <option value="6">6 horas (Oferta relámpago)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="saveAllSettings()"
+          class="w-full sm:w-auto px-7 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+          Guardar Horarios y Estados
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== PESTAÑA 4: CHATS EN VIVO ==================== -->
+    <div id="panel-chats" class="dash-panel hidden space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Chats Recientes y Pausa Individual</h2>
+            <p class="text-xs text-slate-400">Si quieres atender personalmente a un cliente, toca el botón para pausar la IA en su chat.</p>
+          </div>
+          <button onclick="loadChatsList()"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">
+            Actualizar lista
+          </button>
+        </div>
+
+        <div id="chatsListContainer" class="space-y-2.5">
+          <!-- Renderizado dinámico por JS -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =====================================================================
+       MODAL PARA INGRESAR CON TOKEN EXISTENTE
+       ===================================================================== -->
+  <div id="accessModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Ingresar a mi Panel</h3>
+        <button onclick="closeAccessModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400">Ingresa tu código de acceso (Token) que recibiste al registrarte:</p>
+      <input id="modalTokenInput" type="text" placeholder="Ej: tok_test_998877"
+        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500" />
+      <button onclick="loginWithToken()"
+        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+        Entrar a mi Panel
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT COMPLETA
+       ===================================================================== -->
+  <script>
+    let state = {
+      token: new URLSearchParams(window.location.search).get("token") || localStorage.getItem("saas_client_token") || "",
+      selectedPlan: { id: "emprendedor", name: "Plan Emprendedor Mensual", pen: 49, usd: 15 },
+      paymentMethod: "yape",
+      isMasterPaused: false,
+      chats: []
+    };
+
+    const PROMPT_EXAMPLES = {
+      tienda: "Eres el asesor virtual de nuestra tienda. Saluda con amabilidad, brinda precios y disponibilidad de nuestros productos, y solicita nombre completo y distrito para coordinar el envío. Responde de forma clara y breve.",
+      comida: "Eres el asistente de pedidos de nuestro restaurante. Muestra el menú del día con precios, pregunta qué desea ordenar, si es para delivery o recojo, y solicita dirección exacta y método de pago (Yape, Plin o efectivo).",
+      servicios: "Eres el asistente de atención al cliente. Ayuda a agendar citas o servicios técnicos preguntando qué servicio necesita, su dirección aproximada y el horario en que prefiere la visita.",
+      cambios: "Eres el asistente virtual de atención al cliente. Brinda información clara sobre cómo realizar la operación paso a paso, solicita el monto a enviar y pide el comprobante una vez realizada la transferencia."
+    };
+
+    // Navegación principal (Landing / Checkout / Dashboard)
+    function switchMainView(view) {
+      document.getElementById("landingView").classList.add("hidden");
+      document.getElementById("checkoutView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById(`${view}View`).classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Selección de Plan -> Abre Checkout
+    function selectPlan(id, name, pen, usd) {
+      state.selectedPlan = { id, name, pen, usd };
+      document.getElementById("checkoutPlanName").textContent = name;
+      document.getElementById("checkoutPricePEN").textContent = pen === 0 ? "GRATIS" : `S/ ${pen}`;
+      document.getElementById("checkoutPriceUSD").textContent = pen === 0 ? "3 días de prueba" : `$${usd} USD / mes`;
+
+      const paySection = document.getElementById("paymentMethodsSection");
+      const btn = document.getElementById("confirmCheckoutBtn");
+      if (pen === 0) {
+        paySection.classList.add("hidden");
+        btn.textContent = "Activar Prueba Gratis y Entrar al Panel →";
+      } else {
+        paySection.classList.remove("hidden");
+        btn.textContent = "Confirmar Pago y Entrar a mi Panel →";
+        selectPaymentMethod("yape");
+      }
+      switchMainView("checkout");
+    }
+
+    function selectPaymentMethod(method) {
+      state.paymentMethod = method;
+      document.querySelectorAll(".pm-btn").forEach(b => {
+        b.classList.remove("border-2", "border-emerald-500", "bg-emerald-950/30");
+        b.classList.add("border", "border-slate-700", "bg-slate-950");
+      });
+      const active = document.getElementById(`pm-${method}`);
+      active.classList.remove("border", "border-slate-700", "bg-slate-950");
+      active.classList.add("border-2", "border-emerald-500", "bg-emerald-950/30");
+
+      const box = document.getElementById("paymentDetailsBox");
+      const P = API_CONFIG.PAYMENT_INFO;
+      if (method === "yape") {
+        box.innerHTML = `
+          <p class="text-slate-300">Yapea o Plinea <strong>S/ ${state.selectedPlan.pen}</strong> al número:</p>
+          <p class="text-lg font-mono font-bold text-emerald-400">${P.YAPE_PLIN_NUMBER}</p>
+          <p class="text-xs text-slate-400">Titular: ${P.YAPE_PLIN_NAME}</p>
+        `;
+      } else if (method === "bcp") {
+        box.innerHTML = `
+          <p class="text-slate-300">Transfiere <strong>S/ ${state.selectedPlan.pen}</strong> a la cuenta BCP Soles:</p>
+          <p class="text-sm font-mono font-bold text-emerald-400">Cuenta: ${P.BCP_ACCOUNT}</p>
+          <p class="text-xs font-mono text-slate-400">CCI: ${P.BCP_CCI}</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <p class="text-slate-300">Envía <strong>$${state.selectedPlan.usd} USDT</strong> vía Binance Pay:</p>
+          <p class="text-lg font-mono font-bold text-amber-400">Binance ID: ${P.BINANCE_PAY_ID}</p>
+          <p class="text-xs text-slate-400">Sin comisión entre cuentas Binance.</p>
+        `;
+      }
+    }
+
+    // Finalizar registro/pago y redirigir automáticamente al Panel SaaS
+    async function completeOrderAndRedirect() {
+      const bizName = document.getElementById("regBusinessName").value.trim();
+      const phone = document.getElementById("regOwnerPhone").value.replace(/\D/g, "");
+      if (!bizName || phone.length < 8) {
+        alert("Por favor ingresa el nombre de tu negocio y tu número de WhatsApp.");
+        return;
+      }
+
+      // Genera un token único para el nuevo cliente (o recibe el del backend si está conectado)
+      let generatedToken = "tok_" + Math.random().toString(36).substring(2, 10);
+
+      try {
+        const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.REGISTER_TRIAL}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            business_name: bizName,
+            owner_phone: phone,
+            plan: state.selectedPlan.id,
+            payment_method: state.selectedPlan.pen === 0 ? "free_trial" : state.paymentMethod
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.token) generatedToken = data.token;
+        }
+      } catch (_) {
+        // Si el endpoint de auto-registro aún no está activo, continúa con el token local generado
+      }
+
+      state.token = generatedToken;
+      localStorage.setItem("saas_client_token", generatedToken);
+      localStorage.setItem("saas_client_biz", bizName);
+      localStorage.setItem("saas_client_plan", state.selectedPlan.name);
+
+      // Si pagó, abre opcionalmente WhatsApp para enviar constancia en segundo plano
+      if (state.selectedPlan.pen > 0) {
+        const msg = encodeURIComponent(`Hola, acabo de adquirir el *${state.selectedPlan.name}* para *${bizName}* (${state.paymentMethod.toUpperCase()}). Mi token es: ${generatedToken}`);
+        window.open(`https://wa.me/${API_CONFIG.PAYMENT_INFO.SUPPORT_WHATSAPP}?text=${msg}`, "_blank");
+      }
+
+      enterDashboard();
+    }
+
+    function enterDashboard() {
+      document.getElementById("navDashboardBtn").classList.remove("hidden");
+      document.getElementById("dashBusinessName").textContent = localStorage.getItem("saas_client_biz") || "Mi Negocio";
+      document.getElementById("dashPlanBadge").textContent = localStorage.getItem("saas_client_plan") || "Plan Activo";
+      document.getElementById("dashTokenLabel").textContent = `Token de acceso: ${state.token}`;
+      switchMainView("dashboard");
+      loadDashboardData();
+    }
+
+    // Pestañas internas del Panel SaaS
+    function switchDashTab(tabName) {
+      document.querySelectorAll(".dash-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`panel-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".dash-tab").forEach(t => {
+        t.classList.remove("bg-emerald-600", "text-white", "font-bold");
+        t.classList.add("text-slate-300", "font-semibold");
+      });
+      const active = document.getElementById(`tab-${tabName}`);
+      active.classList.add("bg-emerald-600", "text-white", "font-bold");
+      active.classList.remove("text-slate-300");
+
+      if (tabName === "chats") loadChatsList();
+    }
+
+    function showDashAlert(text, ok = true) {
+      const box = document.getElementById("dashAlert");
+      box.classList.remove("hidden", "bg-emerald-950/60", "border-emerald-700", "text-emerald-200", "bg-amber-950/60", "border-amber-700", "text-amber-200");
+      box.classList.add(ok ? "bg-emerald-950/60" : "bg-amber-950/60", ok ? "border-emerald-700" : "border-amber-700", ok ? "text-emerald-200" : "text-amber-200");
+      box.textContent = text;
+      setTimeout(() => box.classList.add("hidden"), 5000);
+    }
+
+    // Carga de estado desde el servidor
+    async function loadDashboardData() {
+      try {
+        const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.STATUS}?token=${encodeURIComponent(state.token)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.business_name) document.getElementById("dashBusinessName").textContent = data.business_name;
+        if (data.system_prompt) document.getElementById("promptEditorArea").value = data.system_prompt;
+        if (data.schedule_config) {
+          document.getElementById("cfgScheduleEnabled").checked = !!data.schedule_config.enabled;
+          document.getElementById("cfgScheduleStart").value = data.schedule_config.start || "08:00";
+          document.getElementById("cfgScheduleEnd").value = data.schedule_config.end || "22:00";
+          if (data.schedule_config.memory_minutes) document.getElementById("cfgMemoryMinutes").value = data.schedule_config.memory_minutes;
+        }
+        if (data.status_config) {
+          document.getElementById("cfgStatusEnabled").checked = !!data.status_config.enabled;
+          if (data.status_config.interval_hours) document.getElementById("cfgStatusInterval").value = data.status_config.interval_hours;
+          if (data.status_config.duration_hours) document.getElementById("cfgStatusDuration").value = data.status_config.duration_hours;
+        }
+        state.isMasterPaused = !!data.is_paused;
+        updateConnectionBadge(data.connected, state.isMasterPaused);
+      } catch (_) {}
+    }
+
+    function updateConnectionBadge(connected, paused) {
+      const pill = document.getElementById("waStatusPill");
+      const btn = document.getElementById("masterPauseBtn");
+      if (connected) {
+        pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700";
+        pill.textContent = paused ? "Conectado (IA Pausada)" : "Conectado y Activo";
+      } else {
+        pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-950 text-rose-300 border border-rose-800";
+        pill.textContent = "Desconectado";
+      }
+      btn.textContent = paused ? "Reanudar toda la IA" : "Pausar toda la IA";
+    }
+
+    // Vinculación WhatsApp (QR o Código 8 dígitos)
+    async function startWhatsAppPairing(mode) {
+      const phone = document.getElementById("pairingPhoneInput").value.replace(/\D/g, "");
+      if (mode === "code" && phone.length < 10) {
+        showDashAlert("Escribe tu número completo con código de país (ej: 51987654321).", false);
+        return;
+      }
+      const box = document.getElementById("pairingResultBox");
+      const qrHolder = document.getElementById("qrImageHolder");
+      const codeHolder = document.getElementById("pairingCodeHolder");
+      box.classList.remove("hidden");
+      qrHolder.innerHTML = "";
+      codeHolder.classList.add("hidden");
+      document.getElementById("pairingResultTitle").textContent = "Conectando con WhatsApp, espera unos segundos...";
+
+      try {
+        const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.CONNECT}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: state.token, mode, phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error de conexión");
+
+        if (data.qr) {
+          document.getElementById("pairingResultTitle").textContent = "Escanea este código QR desde tu WhatsApp:";
+          qrHolder.innerHTML = `<img src="${data.qr}" alt="QR" class="w-56 h-56 bg-white p-2 rounded-xl" />`;
+        } else if (data.pairingCode) {
+          document.getElementById("pairingResultTitle").textContent = "Ingresa este código en tu celular:";
+          document.getElementById("pairingCodeDigits").textContent = data.pairingCode;
+          codeHolder.classList.remove("hidden");
+        }
+      } catch (e) {
+        document.getElementById("pairingResultTitle").textContent = "Listo para conectar en cuanto enlacemos la ruta en server.js (" + e.message + ")";
+      }
+    }
+
+    async function disconnectWhatsApp() {
+      if (!confirm("¿Deseas desvincular tu número de WhatsApp?")) return;
+      try {
+        await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.DISCONNECT}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: state.token })
+        });
+        showDashAlert("Sesión desvinculada.", true);
+        updateConnectionBadge(false, false);
+      } catch (_) {}
+    }
+
+    // Herramientas interactivas del Editor de Prompt
+    function loadPromptExample(key) {
+      document.getElementById("promptEditorArea").value = PROMPT_EXAMPLES[key] || "";
+      showDashAlert("Ejemplo cargado. Puedes editarlo o agregar más reglas abajo.", true);
+    }
+
+    function buildPromptFromWizard() {
+      const sell = document.getElementById("wizWhatSell").value.trim();
+      const prices = document.getElementById("wizPrices").value.trim();
+      const rules = document.getElementById("wizRules").value.trim();
+      const biz = document.getElementById("dashBusinessName").textContent;
+
+      if (!sell) {
+        showDashAlert("Escribe al menos qué vendes o qué servicio ofreces.", false);
+        return;
+      }
+      const generated = `Eres el asistente virtual de ${biz}.\n- Nos dedicamos a: ${sell}.\n${prices ? `- Precios y entregas: ${prices}.\n` : ""}${rules ? `- Información importante: ${rules}.\n` : ""}- Saluda con amabilidad, responde dudas de forma corta y ayuda al cliente a concretar su pedido.`;
+      document.getElementById("promptEditorArea").value = generated;
+      showDashAlert("¡Instrucciones creadas automáticamente!", true);
+    }
+
+    function appendPromptRule(ruleText) {
+      const area = document.getElementById("promptEditorArea");
+      if (area.value.includes(ruleText)) return;
+      area.value = (area.value.trim() ? area.value.trim() + "\n- " : "- ") + ruleText;
+    }
+
+    // Guardar todas las configuraciones (Prompt + Horarios + Estados)
+    async function saveAllSettings() {
+      const payload = {
+        token: state.token,
+        system_prompt: document.getElementById("promptEditorArea").value.trim(),
+        is_paused: state.isMasterPaused,
+        schedule_config: {
+          enabled: document.getElementById("cfgScheduleEnabled").checked,
+          start: document.getElementById("cfgScheduleStart").value,
+          end: document.getElementById("cfgScheduleEnd").value,
+          memory_minutes: Number(document.getElementById("cfgMemoryMinutes").value)
+        },
+        status_config: {
+          enabled: document.getElementById("cfgStatusEnabled").checked,
+          interval_hours: Number(document.getElementById("cfgStatusInterval").value),
+          duration_hours: Number(document.getElementById("cfgStatusDuration").value)
+        }
+      };
+
+      try {
+        const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.SETTINGS}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error();
+        showDashAlert("¡Cambios guardados y aplicados en vivo!", true);
+      } catch (_) {
+        showDashAlert("Configuración guardada en pantalla (pendiente enlazar ruta POST /settings en server.js).", false);
+      }
+    }
+
+    async function toggleMasterPause() {
+      state.isMasterPaused = !state.isMasterPaused;
+      updateConnectionBadge(true, state.isMasterPaused);
+      await saveAllSettings();
+    }
+
+    // Lista de Chats y Pausa Individual
+    async function loadChatsList() {
+      const container = document.getElementById("chatsListContainer");
+      let chats = [
+        { jid: "51999111222@s.whatsapp.net", name: "Cliente Ejemplo 1", lastMsg: "Hola, ¿qué precio tiene?", paused: false },
+        { jid: "51988333444@s.whatsapp.net", name: "Cliente Ejemplo 2", lastMsg: "Ya envié el Yape", paused: true }
+      ];
+
+      try {
+        const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.CHATS}?token=${encodeURIComponent(state.token)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.chats)) chats = data.chats;
+        }
+      } catch (_) {}
+
+      container.innerHTML = chats.map(c => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold text-white">${c.name || c.jid.split("@")[0]}</p>
+            <p class="text-xs text-slate-400 truncate max-w-xs">${c.lastMsg || "Conversación reciente"}</p>
+          </div>
+          <button onclick="toggleSingleChatPause('${c.jid}', ${!c.paused})"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+              c.paused
+                ? "bg-amber-950 text-amber-300 border border-amber-700 hover:bg-amber-900"
+                : "bg-emerald-950 text-emerald-300 border border-emerald-700 hover:bg-emerald-900"
+            }">
+            ${c.paused ? "IA Pausada (Activar)" : "IA Activa (Pausar)"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function toggleSingleChatPause(jid, newPausedState) {
+      try {
+        await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TOGGLE_CHAT}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: state.token, jid, paused: newPausedState })
+        });
+      } catch (_) {}
+      showDashAlert(newPausedState ? "IA pausada en este chat. Ahora puedes responder tú." : "IA reactivada en este chat.", true);
+      loadChatsList();
+    }
+
+    // Modal de acceso directo
+    function openAccessModal() { document.getElementById("accessModal").classList.remove("hidden"); }
+    function closeAccessModal() { document.getElementById("accessModal").classList.add("hidden"); }
+    function loginWithToken() {
+      const val = document.getElementById("modalTokenInput").value.trim();
+      if (!val) return;
+      state.token = val;
+      localStorage.setItem("saas_client_token", val);
+      closeAccessModal();
+      enterDashboard();
+    }
+    function logoutClient() {
+      localStorage.removeItem("saas_client_token");
+      state.token = "";
+      document.getElementById("navDashboardBtn").classList.add("hidden");
+      switchMainView("landing");
+    }
+
+    // Si ya viene con ?token=... en la URL, entra directo al panel
+    if (state.token) {
+      enterDashboard();
+    }
+  </script>
+</body>
+</html>
