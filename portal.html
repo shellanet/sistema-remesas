@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Clientes — Asistente WhatsApp IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Barra Superior -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold text-emerald-400">Panel de Control WhatsApp IA</h1>
+        <p id="headerBusinessName" class="text-xs text-slate-400">Cargando negocio...</p>
+      </div>
+      <span id="connectionBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">
+        Verificando...
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Alerta de Token faltante -->
+    <div id="tokenBox" class="hidden bg-amber-950/50 border border-amber-700 rounded-xl p-4">
+      <p class="text-sm text-amber-200 mb-3">Ingresa tu token de acceso para abrir tu panel:</p>
+      <div class="flex gap-2">
+        <input id="manualTokenInput" type="text" placeholder="Ej: tok_test_998877"
+          class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        <button onclick="applyManualToken()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium">
+          Entrar
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner de estado / mensajes -->
+    <div id="alertBanner" class="hidden rounded-xl p-3 text-sm border"></div>
+
+    <!-- Bloque 1: Estado y Control Rápido -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">1. Estado del Asistente</h2>
+          <p id="statusDescription" class="text-sm text-slate-400 mt-1">Consultando estado del servidor...</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="togglePauseBtn" onclick="togglePause()"
+            class="px-4 py-2 rounded-lg text-sm font-medium bg-amber-600 hover:bg-amber-500 text-white transition">
+            Pausar IA
+          </button>
+          <button onclick="disconnectSession()"
+            class="px-4 py-2 rounded-lg text-sm font-medium bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 transition">
+            Desvincular
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloque 2: Vinculación de WhatsApp -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div>
+        <h2 class="text-base font-semibold text-white">2. Vincular WhatsApp</h2>
+        <p class="text-sm text-slate-400">Conecta tu número mediante código QR o código de 8 dígitos sin usar cámara.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <!-- Opción QR -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-emerald-400">Opción A: Código QR</h3>
+            <p class="text-xs text-slate-400 mt-1">Ideal si abres este panel desde una PC o laptop.</p>
+          </div>
+          <button onclick="requestConnection('qr')"
+            class="mt-4 w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-sm font-medium transition">
+            Generar Código QR
+          </button>
+        </div>
+
+        <!-- Opción Código 8 dígitos -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-emerald-400">Opción B: Código de 8 dígitos</h3>
+            <p class="text-xs text-slate-400 mt-1">Ingresa tu número con código de país (sin +).</p>
+            <input id="phoneInput" type="tel" placeholder="Ej: 51987654321"
+              class="mt-2 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <button onclick="requestConnection('code')"
+            class="mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg text-sm font-medium transition">
+            Obtener Código de 8 Dígitos
+          </button>
+        </div>
+      </div>
+
+      <!-- Visor dinámico de QR o Código -->
+      <div id="pairingOutput" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-6 text-center space-y-3">
+        <p id="pairingTitle" class="text-sm font-medium text-slate-300"></p>
+        <div id="qrContainer" class="flex justify-center"></div>
+        <div id="codeContainer" class="hidden">
+          <span id="pairingCodeText"
+            class="inline-block bg-slate-900 border border-emerald-600 text-emerald-400 font-mono text-2xl tracking-widest px-6 py-3 rounded-xl select-all">
+          </span>
+          <p class="text-xs text-slate-400 mt-2">En WhatsApp ve a Dispositivos vinculados &rarr; Vincular con el número de teléfono.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloque 3: Cerebro y Horarios -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div>
+        <h2 class="text-base font-semibold text-white">3. Instrucciones de la IA y Horarios</h2>
+        <p class="text-sm text-slate-400">Define cómo responde tu asistente y en qué horario debe estar activo.</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre del Negocio</label>
+        <input id="businessNameInput" type="text"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <label class="text-xs font-medium text-slate-400">Instrucciones del Asistente (Prompt)</label>
+          <div class="flex gap-1.5 text-xs">
+            <button type="button" onclick="applyPreset('ventas')" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">Plantilla Tienda</button>
+            <button type="button" onclick="applyPreset('servicios')" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">Plantilla Servicios</button>
+          </div>
+        </div>
+        <textarea id="systemPromptInput" rows="5"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-emerald-500"
+          placeholder="Describe tus productos, precios, dirección y tono de atención..."></textarea>
+      </div>
+
+      <!-- Horarios -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="scheduleEnabled" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+          <span class="text-sm font-medium text-slate-200">Activar restricción por horario de atención</span>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Hora inicio</label>
+            <input id="scheduleStart" type="time" value="08:00"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Hora fin</label>
+            <input id="scheduleEnd" type="time" value="20:00"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <button onclick="saveSettings()"
+        class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition">
+        Guardar Configuración
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    const API_BASE = "https://globalflow-wa-api.onrender.com";
+    const params = new URLSearchParams(window.location.search);
+    let currentToken = params.get("token") || localStorage.getItem("saas_portal_token") || "";
+    let isPaused = false;
+
+    const PRESETS = {
+      ventas: "Eres el asesor virtual de nuestra tienda. Saluda con amabilidad, responde dudas sobre precios y disponibilidad, y pide nombre y distrito para coordinar el envío. Sé breve y directo.",
+      servicios: "Eres el asistente de atención al cliente. Ayuda a agendar citas o visitas técnicas solicitando el servicio requerido, dirección aproximada y horario preferido."
+    };
+
+    function showAlert(msg, type = "info") {
+      const el = document.getElementById("alertBanner");
+      el.classList.remove("hidden", "bg-emerald-950/60", "border-emerald-700", "text-emerald-200", "bg-amber-950/60", "border-amber-700", "text-amber-200", "bg-rose-950/60", "border-rose-700", "text-rose-200");
+      if (type === "success") el.classList.add("bg-emerald-950/60", "border-emerald-700", "text-emerald-200");
+      else if (type === "warn") el.classList.add("bg-amber-950/60", "border-amber-700", "text-amber-200");
+      else el.classList.add("bg-rose-950/60", "border-rose-700", "text-rose-200");
+      el.textContent = msg;
+    }
+
+    function applyManualToken() {
+      const val = document.getElementById("manualTokenInput").value.trim();
+      if (!val) return;
+      currentToken = val;
+      localStorage.setItem("saas_portal_token", val);
+      document.getElementById("tokenBox").classList.add("hidden");
+      loadStatus();
+    }
+
+    function applyPreset(key) {
+      document.getElementById("systemPromptInput").value = PRESETS[key] || "";
+    }
+
+    async function loadStatus() {
+      if (!currentToken) {
+        document.getElementById("tokenBox").classList.remove("hidden");
+        document.getElementById("connectionBadge").textContent = "Sin token";
+        return;
+      }
+      localStorage.setItem("saas_portal_token", currentToken);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/portal/status?token=${encodeURIComponent(currentToken)}`);
+        if (!res.ok) throw new Error("Endpoint aún no conectado en server.js");
+        const data = await res.json();
+
+        document.getElementById("headerBusinessName").textContent = data.business_name || "Negocio";
+        document.getElementById("businessNameInput").value = data.business_name || "";
+        document.getElementById("systemPromptInput").value = data.system_prompt || "";
+
+        if (data.schedule_config) {
+          document.getElementById("scheduleEnabled").checked = !!data.schedule_config.enabled;
+          document.getElementById("scheduleStart").value = data.schedule_config.start || "08:00";
+          document.getElementById("scheduleEnd").value = data.schedule_config.end || "20:00";
+        }
+
+        isPaused = !!data.is_paused;
+        updateUIState(data.connected, isPaused);
+      } catch (err) {
+        document.getElementById("connectionBadge").textContent = "Modo Vista Previa";
+        document.getElementById("statusDescription").textContent = "Interfaz lista. Falta activar las rutas /api/portal/* en Render.";
+        showAlert("Vista previa cargada: cuando agreguemos el bloque aislado en server.js se conectará en vivo.", "warn");
+      }
+    }
+
+    function updateUIState(connected, paused) {
+      const badge = document.getElementById("connectionBadge");
+      const desc = document.getElementById("statusDescription");
+      const btn = document.getElementById("togglePauseBtn");
+
+      if (!connected) {
+        badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-rose-950 text-rose-300 border border-rose-800";
+        badge.textContent = "Desconectado";
+        desc.textContent = "WhatsApp no está vinculado. Usa el bloque 2 para conectar.";
+      } else if (paused) {
+        badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-950 text-amber-300 border border-amber-800";
+        badge.textContent = "En Pausa";
+        desc.textContent = "WhatsApp conectado, pero la IA está pausada temporalmente.";
+      } else {
+        badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800";
+        badge.textContent = "Activo y Respondiendo";
+        desc.textContent = "Tu asistente está conectado y atendiendo mensajes.";
+      }
+
+      btn.textContent = paused ? "Reanudar IA" : "Pausar IA";
+    }
+
+    async function requestConnection(mode) {
+      const phone = document.getElementById("phoneInput").value.replace(/\D/g, "");
+      if (mode === "code" && phone.length < 10) {
+        showAlert("Ingresa un número válido con código de país (ej: 51987654321).", "warn");
+        return;
+      }
+
+      const out = document.getElementById("pairingOutput");
+      const qrBox = document.getElementById("qrContainer");
+      const codeBox = document.getElementById("codeContainer");
+      out.classList.remove("hidden");
+      qrBox.innerHTML = "";
+      codeBox.classList.add("hidden");
+      document.getElementById("pairingTitle").textContent = "Solicitando credenciales a WhatsApp...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/portal/connect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: currentToken, mode, phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error al conectar");
+
+        if (data.qr) {
+          document.getElementById("pairingTitle").textContent = "Escanea este código QR con tu WhatsApp:";
+          qrBox.innerHTML = `<img src="${data.qr}" alt="QR WhatsApp" class="w-56 h-56 rounded-lg bg-white p-2" />`;
+        } else if (data.pairingCode) {
+          document.getElementById("pairingTitle").textContent = "Ingresa este código en tu teléfono:";
+          document.getElementById("pairingCodeText").textContent = data.pairingCode;
+          codeBox.classList.remove("hidden");
+        } else {
+          document.getElementById("pairingTitle").textContent = data.message || "Sesión iniciada.";
+        }
+      } catch (err) {
+        document.getElementById("pairingTitle").textContent = "No se pudo conectar todavía: " + err.message;
+      }
+    }
+
+    async function togglePause() {
+      try {
+        const res = await fetch(`${API_BASE}/api/portal/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: currentToken, is_paused: !isPaused })
+        });
+        if (!res.ok) throw new Error("Error al cambiar estado");
+        isPaused = !isPaused;
+        showAlert(isPaused ? "Asistente pausado." : "Asistente reactivado.", "success");
+        loadStatus();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function disconnectSession() {
+      if (!confirm("¿Seguro que deseas desvincular este número de WhatsApp?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/portal/disconnect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: currentToken })
+        });
+        if (!res.ok) throw new Error("Error al desvincular");
+        showAlert("Sesión desvinculada correctamente.", "success");
+        loadStatus();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function saveSettings() {
+      const payload = {
+        token: currentToken,
+        business_name: document.getElementById("businessNameInput").value.trim(),
+        system_prompt: document.getElementById("systemPromptInput").value.trim(),
+        schedule_config: {
+          enabled: document.getElementById("scheduleEnabled").checked,
+          start: document.getElementById("scheduleStart").value,
+          end: document.getElementById("scheduleEnd").value
+        }
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/api/portal/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("No se pudieron guardar los cambios");
+        showAlert("Configuración guardada correctamente.", "success");
+        loadStatus();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>
